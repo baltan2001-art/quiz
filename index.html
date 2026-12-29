@@ -12,71 +12,106 @@
 const DB_URL = "https://quizzzzz-94903-default-rtdb.europe-west1.firebasedatabase.app/";
 /* ===================================================== */
 </script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Familjen+Grotesk:wght@400;500;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
 <style>
-:root{color-scheme:dark;--bg:#3b0b26;--deep:#29061a;--up:#551739;--ink:#fff1f4;--soft:#e9b9c9;--hot:#ff6f91;--sun:#ffe45c}
+/* Skivbutiken: varje fråga får ett eget omslag med egna färger, data-s 1 till 6. 0 är butiken. */
+:root{color-scheme:dark;--on:#1d0a14;--show:"Bowlby One","Familjen Grotesk",system-ui,sans-serif}
+:root,[data-s="0"]{--bg:#3b0b26;--deep:#29061a;--up:#551739;--ink:#fff1f4;--soft:#e9b9c9;--hot:#ff6f91;--sun:#ffe45c;--line:#a0607f;--bar:var(--bar);}
+[data-s="1"]{--bg:#0b3c49;--deep:#072a34;--up:#14566a;--ink:#f0fbff;--soft:#a9d3de;--hot:#ff8a5c;--sun:#ffd166;--line:#5b9aab;--bar:#1f7a93;}
+[data-s="2"]{--bg:#84210f;--deep:#5d1508;--up:#a13420;--ink:#fff3ec;--soft:#f7c3b4;--hot:#ffb3c7;--sun:#ffe08a;--line:#d17d69;--bar:#c24a30;}
+[data-s="3"]{--bg:#1d2f8f;--deep:#131f66;--up:#3045b5;--ink:#f1f4ff;--soft:#bfcaf7;--hot:#ff7a59;--sun:#ffe45c;--line:#7d8fe0;--bar:#4a62d8;}
+[data-s="4"]{--bg:#4a2377;--deep:#331656;--up:#623399;--ink:#f9f2ff;--soft:#d8c2f2;--hot:#ff9f1c;--sun:#b8f2e6;--line:#9a72cc;--bar:#7f48bd;}
+[data-s="5"]{--bg:#1a4732;--deep:#103022;--up:#2a6146;--ink:#f2fff7;--soft:#b5dbc6;--hot:#ff8fa3;--sun:#ffd23f;--line:#66a485;--bar:#37805c;}
+[data-s="6"]{--bg:#70360f;--deep:#4e2406;--up:#8c4b1c;--ink:#fff6ea;--soft:#efcda8;--hot:#ffb84d;--sun:#ffe99a;--line:#c08650;--bar:#a85f28;}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip;transition:background-color .5s}
 main{max-width:620px;margin:auto;padding:20px 18px 48px}
+h1,h2{font-family:var(--show);font-weight:400!important;line-height:1.14!important}
 h1,h2,h3{line-height:1.08;margin:0;font-weight:700;text-wrap:balance;overflow-wrap:anywhere}
-h1{font-size:clamp(34px,10vw,50px)}h2{font-size:28px}h3{font-size:20px}
+h1{font-size:clamp(30px,8.6vw,44px)}h2{font-size:25px}h3{font-size:20px}
 p{margin:0}
 .soft{color:var(--soft)}.small{font-size:15px}
 .stack{display:grid;gap:14px}.gap{margin-top:28px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1}
 button,input,select,textarea{font:inherit;color:inherit;border-radius:12px;min-height:48px}
 button{border:0;background:var(--up);padding:10px 18px;font-weight:500;cursor:pointer}
-button.main{background:var(--sun);color:#29061a;font-weight:700;font-size:20px;min-height:60px;width:100%}
-button.ghost{background:none;box-shadow:inset 0 0 0 1.5px #8d4a68}
+button.main{background:var(--sun);color:var(--on);font-weight:700;font-size:20px;min-height:60px;width:100%}
+button.ghost{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
 button.link{background:none;padding:0;text-decoration:underline;text-underline-offset:4px;color:var(--soft)}
 button:disabled{opacity:.45;cursor:default}
-input,select,textarea{width:100%;background:var(--deep);border:2px solid #8d4a68;padding:10px 14px}
+input,select,textarea{width:100%;background:var(--deep);border:2px solid var(--line);padding:10px 14px}
 textarea{min-height:150px;font-size:16px}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 label{display:grid;gap:5px;font-weight:500}
 .big{font-size:24px;min-height:62px}
 .opt{width:100%;text-align:left;font-size:20px;min-height:62px}
-.opt[aria-pressed=true]{background:var(--sun);color:#29061a;font-weight:700}
+.opt[aria-pressed=true]{background:var(--sun);color:var(--on);font-weight:700}
 .panel{background:var(--deep);border-radius:18px;padding:18px}
 .code{font-size:44px;font-weight:700;letter-spacing:.12em;color:var(--sun);line-height:1.1}
 .qr{background:#fff;padding:12px;border-radius:14px;width:220px;max-width:100%;aspect-ratio:1}
 .qr svg{display:block;width:100%;height:100%}
 .pic{display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:14px;background:var(--deep)}.picbox{min-height:120px;margin-top:18px;display:grid;place-items:center;color:var(--soft)}
 .fld{display:grid;grid-template-columns:1fr 1fr 74px;gap:8px}.fld label{font-size:15px}
-.disc{width:min(62vw,250px);aspect-ratio:1;border-radius:50%;margin:10px auto 26px;position:relative;
- background:radial-gradient(circle,var(--deep) 0 4%,var(--hot) 4.5% 33%,transparent 33.5%),
- conic-gradient(from 20deg,#fff0 0 8%,#fff3 13%,#fff0 19% 50%,#fff0 58%,#fff3 63%,#fff0 69%),
- repeating-radial-gradient(circle,#16030e 0 3px,#2b0a1d 4px 5px)}
-.disc::after{content:"";position:absolute;left:40%;top:24%;width:20%;height:5%;border-radius:4px;background:var(--sun)}
+/* omslag med skiva */
+.cover{position:relative;padding-right:52px;margin-bottom:20px}
+.slv{position:relative;z-index:1;background:var(--up);border-radius:4px;overflow:hidden;box-shadow:5px 0 14px #0006,inset -2px 0 0 #0003;min-height:190px;display:flex;flex-direction:column}
+.slv>svg{display:block;width:100%;height:84px;flex:1 0 84px}
+.tx{padding:14px 16px 16px;display:grid;gap:7px}.tx .soft{font-weight:500}.tx .long{font-size:20px}
+.lp{position:absolute;right:0;top:50%;height:178px;aspect-ratio:1;margin-top:-89px}
+.lp::before,.disc{border-radius:50%;background:radial-gradient(circle,var(--deep) 0 4%,var(--hot) 4.5% 33%,transparent 33.5%),conic-gradient(from 20deg,#fff0 0 8%,#fff3 13%,#fff0 19% 50%,#fff0 58%,#fff3 63%,#fff0 69%),repeating-radial-gradient(circle,#101010 0 3px,#262326 4px 5px)}
+.lp::before{content:"";position:absolute;inset:0;animation:spin 3s linear infinite}
+.shut .lp{animation:tuck .8s .15s ease-in both}.shut .lp::before{animation:none}@keyframes tuck{to{transform:translateX(-56px)}}
+.out .lp{animation:pull .8s ease-out both}@keyframes pull{from{transform:translateX(-56px)}}
+.slim .slv>svg{height:26px;flex-basis:26px}.slim .slv{min-height:0}.slim .lp{height:128px;margin-top:-64px}
+.steps{display:flex;gap:6px;margin:0 0 14px;padding:0;list-style:none}.steps li{flex:1;text-align:center;font:400 19px/1 var(--show);padding:10px 0;border-radius:6px;background:var(--deep);color:var(--soft)}.steps .on{background:var(--sun);color:var(--on)}.steps .was{text-decoration:line-through;opacity:.6}
+.clue{background:var(--up);border-radius:8px;padding:16px;overflow-wrap:anywhere}.clue>b{font:400 20px/1.2 var(--show);color:var(--sun)}.clue p{font-size:20px;line-height:1.4;white-space:pre-line}.clue .picbox{margin-top:12px}
+.old .clue{background:var(--deep);padding:12px 16px}.old .clue p{font-size:17px}.old .clue>b{font-size:16px}
+.fresh{animation:drop .5s both}
+.ownb{display:flex;align-items:center;gap:14px}.ownb .bdg{font-size:34px}
+.tv .steps li{font-size:34px;padding:14px 0}.tv .clue p{font-size:32px}.tv .clue>b{font-size:30px}.tv .clue .pic{max-height:27vh}.tv .clue{padding:12px 16px}.tv .clue+.gap{margin-top:1.6vh}.tv .locks{margin-top:6px}.locks{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.locks .bdg{font-size:30px}
+.sticker{position:absolute;z-index:2;right:22px;top:-8px;width:92px;height:92px;border-radius:50%;background:var(--sun);color:var(--on);display:grid;place-content:center;text-align:center;font:400 34px/1 var(--show);transform:rotate(9deg);box-shadow:0 3px 8px #0005;animation:stick .45s .7s cubic-bezier(.3,1.6,.6,1) both}
+.sticker small{font:700 14px/1.2 "Familjen Grotesk",system-ui,sans-serif}@keyframes stick{from{opacity:0;transform:rotate(-20deg) scale(1.35)}}
+.crate{display:flex;justify-content:center;margin:12px 0 26px;padding:10px 0 0}
+.crate>div{width:25%;max-width:120px;aspect-ratio:1;flex:none;margin:0 -4.5%;border-radius:3px;overflow:hidden;background:var(--up);box-shadow:0 4px 12px #0007}
+.crate>div>svg{display:block;width:100%;height:100%}
+.crate>div:nth-child(1){transform:rotate(-11deg) translateY(12px)}.crate>div:nth-child(2){transform:rotate(-5deg) translateY(2px)}.crate>div:nth-child(3){z-index:1;transform:translateY(-4px)}.crate>div:nth-child(4){transform:rotate(5deg) translateY(2px)}.crate>div:nth-child(5){transform:rotate(11deg) translateY(12px)}
+.disc{width:min(62vw,250px);aspect-ratio:1;border-radius:50%;margin:10px auto 26px;position:relative;display:grid;place-items:center}
+.disc:empty::after{content:"";position:absolute;left:40%;top:24%;width:20%;height:5%;border-radius:4px;background:var(--sun)}
 .spin{animation:spin 3s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
 .board{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.board li{position:relative;display:grid;grid-template-columns:1.2em auto 1fr auto auto;gap:10px;align-items:center;padding:11px 14px;border-radius:12px;background:var(--up);overflow:hidden;font-size:19px}
-.board li>*{position:relative}.board i{position:absolute;inset:0 auto 0 0;background:#8a2650;transition:width .7s}
+.board li{position:relative;display:grid;grid-template-columns:1.7em auto 1fr auto auto;gap:10px;align-items:center;padding:11px 14px;border-radius:12px;background:var(--up);overflow:hidden;font-size:19px}
+.board li>*{position:relative}.board i{position:absolute;inset:0 auto 0 0;background:var(--bar);transition:width .7s}
 .board .me::after{content:"";position:absolute;inset:0;border:2px solid var(--sun);border-radius:12px}
-.board b{font-variant-numeric:tabular-nums}.board .plus{color:var(--sun)}
+.board b{font-variant-numeric:tabular-nums}.board .plus{color:var(--sun);font-weight:700}
+.board .rk{font:400 20px/1 var(--show);text-align:center}.board .rk small{display:block;font:700 13px/1 "Familjen Grotesk",system-ui,sans-serif;margin-top:4px}.board .rk .upp{color:var(--sun)}
+.board b{font:400 1.05em/1 var(--show)}.anim li{animation:move .9s 1s ease-in-out both}@keyframes move{from{transform:translateY(calc(var(--d)*(100% + 8px)))}}
+.tv .board .rk{font-size:1em}.tv .board .rk small{font-size:.55em}
 .board .nm{overflow-wrap:anywhere}
-.ans{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:12px 0;border-bottom:1px solid #6b2c4b}
+.ans{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .pts{display:flex;align-items:center;gap:4px}.pts button{padding:0;width:44px;min-height:44px;font-size:22px}.pts b{width:2em;text-align:center;font-size:22px}
-.map{height:min(56vh,480px);margin-top:18px;border-radius:14px;overflow:hidden;background:#bcd6e2;color:#29061a;isolation:isolate;display:grid;place-items:center}
+.pic,.panel,.map,.opt,button,input,select,textarea{border-radius:8px!important}
+.map{height:min(56vh,480px);margin-top:18px;border-radius:14px;overflow:hidden;background:#bcd6e2;color:var(--on);isolation:isolate;display:grid;place-items:center}
 .map.leaflet-container{display:block;background:#bcd6e2;font:500 14px/1.3 "Familjen Grotesk",system-ui,sans-serif}.map.pict.leaflet-container{background:var(--deep)}.map button{color:var(--ink)}
 .leaflet-container .pin{position:relative;background:none;border:0}.pin svg{position:absolute;left:-17px;top:-44px;width:34px;height:44px;filter:drop-shadow(0 2px 2px #0006)}
 .gm{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;white-space:nowrap}.gm .bdg{font-size:18px;filter:drop-shadow(0 1px 3px #0009)}.gm b{background:#29061a;color:#fff1f4;border-radius:6px;padding:1px 6px;font-size:13px;max-width:130px;overflow:hidden;text-overflow:ellipsis}
 .dist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}.dist li{display:flex;align-items:center;gap:10px}.dist .grow{overflow-wrap:anywhere}
 .tabs{display:flex;gap:6px;margin-bottom:22px}.tabs button{flex:1 1 auto;padding:8px 4px}.tabs [aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.bdg{position:relative;display:inline-grid;place-items:center;width:1.9em;height:1.9em;flex:none;border-radius:22%;background:var(--hot);color:#29061a;font-weight:700;overflow:hidden;vertical-align:middle}
+.bdg{position:relative;display:inline-grid;place-items:center;width:1.9em;height:1.9em;flex:none;border-radius:22%;background:var(--hot);color:var(--on);font-weight:700;overflow:hidden;vertical-align:middle}
 .bdg.has{background:none}.bdg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.bdg.xl{font-size:68px}.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
+.bdg.xl{font-size:62px}.disc .bdg.xl{font-size:58px}.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
 .pickgrid button{padding:8px;display:grid;place-items:center;gap:6px;font-size:15px}.pickgrid .bdg{font-size:32px}.pickgrid [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--sun)}
 .pickgrid button:disabled{opacity:.25}
 .podium{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:8px;margin-top:20px;min-height:330px;overflow:hidden}
 .podium>div{flex:1 1 0;max-width:230px;text-align:center}
 .podium .who{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 12px;padding-bottom:10px;animation:drop .6s both}
 .podium .who>div{display:grid;justify-items:center;gap:6px;font-weight:700;line-height:1.15;overflow-wrap:anywhere;max-width:100%}
-.podium .bdg{font-size:40px}.podium .p1 .bdg{font-size:52px}.podium .many .bdg{font-size:26px}
-.podium .st{border-radius:12px 12px 0 0;background:var(--up);font-size:44px;font-weight:700;line-height:1;padding-top:14px;transform-origin:bottom;animation:rise .6s both}
-.podium .st small{display:block;font-size:16px;font-weight:500;margin-top:6px}
-.podium .p1 .st{height:170px;background:var(--sun);color:#29061a}.podium .p2 .st{height:120px;background:#d7c3ce;color:#29061a}.podium .p3 .st{height:88px;background:#b8623f;color:#fff}
+.podium .p1 .rec{font-size:36px}.podium .many .rec{font-size:18px}.podium .rec .bdg{background-color:var(--hot)}.podium .rec .bdg.has{background:none}
+.rec{display:grid;place-items:center;border-radius:50%;padding:.75em;font-size:26px;background:repeating-radial-gradient(circle,#0000 0 3px,#0002 4px 5px),conic-gradient(from 30deg,var(--m1),var(--m2),var(--m1),var(--m2),var(--m1))}
+.p1{--m1:#ffe27a;--m2:#c98d12}.p2{--m1:#f4f4f6;--m2:#9a9ca6}.p3{--m1:#eeb083;--m2:#9c5424}
+.podium .st{border-radius:4px 4px 0 0;background:var(--up);font:400 40px/1 var(--show);line-height:1;padding-top:14px;transform-origin:bottom;animation:rise .6s both}
+.podium .st small{display:block;font:500 16px/1.2 "Familjen Grotesk",system-ui,sans-serif;margin-top:6px}
+.podium .p1 .st{height:170px;background:var(--sun);color:var(--on)}.podium .p2 .st{height:120px;background:#d7c3ce;color:var(--on)}.podium .p3 .st{height:88px;background:#b8623f;color:#fff}
 .podium .p3 *{animation-delay:.3s}.podium .p2 *{animation-delay:1.7s}.podium .p1 *{animation-delay:3.3s}
 .podium .p3 .who{animation-delay:.7s}.podium .p2 .who{animation-delay:2.1s}.podium .p1 .who{animation-delay:3.8s}
 .late{animation:fade .8s 4.4s both}
@@ -84,14 +119,15 @@ label{display:grid;gap:5px;font-weight:500}
 @keyframes rise{from{transform:scaleY(0)}}@keyframes drop{from{opacity:0;transform:translateY(-30px)}}@keyframes fade{from{opacity:0}}
 @keyframes fall{0%{opacity:1}to{opacity:0;transform:translate(24px,460px) rotate(3turn)}}
 .tv .map{height:60vh}.tv .gm .bdg{font-size:26px}.tv .gm b{font-size:18px}.tv .dist{font-size:.9em}
-.tv .podium{min-height:62vh}.tv .podium .bdg{font-size:58px}.tv .podium .p1 .bdg{font-size:80px}.tv .podium .many .bdg{font-size:40px}
+.tv .podium{min-height:62vh}.tv .podium .rec{font-size:42px}.tv .podium .p1 .rec{font-size:60px}.tv .podium .many .rec{font-size:28px}
 .tv .podium .p1 .st{height:32vh}.tv .podium .p2 .st{height:22vh}.tv .podium .p3 .st{height:15vh}
 @media(prefers-reduced-motion:reduce){.podium u{display:none}}
-#net{position:sticky;top:0;z-index:5;background:var(--sun);color:#29061a;text-align:center;font-weight:500;padding:8px 14px}
+#net{position:sticky;top:0;z-index:5;background:var(--sun);color:var(--on);text-align:center;font-weight:500;padding:8px 14px}
 [hidden]{display:none!important}
 .tv{max-width:1240px;font-size:22px;padding:4vh 4vw}
 .tv .cols{display:grid;grid-template-columns:1fr 1fr;gap:5vw;align-items:start}
-.tv h2{font-size:clamp(34px,4.4vw,64px)}.tv .board li{font-size:clamp(20px,2.1vw,32px)}
+.tv h2{font-size:clamp(30px,3.5vw,54px)}.tv .tx .long{font-size:clamp(24px,2.4vw,38px)}.tv .cover{padding-right:9vw}.tv .slv>svg{height:24vh;flex-basis:24vh}.tv .big .slv>svg{height:38vh}.tv .tx{padding:22px 26px}.tv .lp{height:min(27vw,52vh);margin-top:calc(min(27vw,52vh)/-2)}.tv .shut .lp{animation-name:tucktv}@keyframes tucktv{to{transform:translateX(-10vw)}}.tv .mini .slv>svg{display:none}.tv .mini .slv{min-height:0}.tv .mini .tx{padding:16px 22px}.tv .mini h2{font-size:clamp(24px,2.5vw,40px)}.tv .mini .lp{height:min(16vw,30vh);margin-top:calc(min(16vw,30vh)/-2)}.tv .cover{margin-bottom:2.4vh}.tv .cover~.stack{gap:1.4vh}.tv .cover~.gap{margin-top:3vh}.tv .cols>div:first-child>.map,.tv .cols>div:first-child>.picbox{margin-top:0}
+.tv .crate{justify-content:flex-start;padding-left:4%}.tv .board li{font-size:clamp(20px,2.1vw,32px)}
 .tv .pic{max-height:58vh}.tv .qr{width:min(100%,340px)}.tv .code{font-size:80px}
 @media(max-width:760px){.tv .cols{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -204,7 +240,7 @@ const nice = k => String(k).split("|")[0].trim();
    mode "text": f = [{l: etikett, a: svar, p: poäng}]   mode "choice": a, w = [fel svar]
    mode "num": a, how = "steps" | "near" | "exact"      mode "hand": a (valfritt), rättas av quizledaren */
 const KEYS = ["a", "b", "c", "d"];
-const MODES = {text: "Skriva svar", choice: "Välja bland alternativ", num: "Gissa en siffra eller ett årtal", pin: "Sätta en knappnål", hand: "Fritt svar, jag rättar själv"};
+const MODES = {text: "Skriva svar", choice: "Välja bland alternativ", num: "Gissa en siffra eller ett årtal", pin: "Sätta en knappnål", track: "Ledtrådar med fallande poäng, som På spåret", hand: "Fritt svar, jag rättar själv"};
 const HOW = {steps: "Rätt ger full poäng, lite fel ger lite mindre", near: "Laget som är närmast får poängen", exact: "Bara exakt rätt ger poäng"};
 function up(q){ // gör om frågor från första versionen av appen
   if (q.mode) return q;
@@ -214,8 +250,10 @@ function up(q){ // gör om frågor från första versionen av appen
   return {...o, typ: "Flerval", mode: "choice", a: q.a || "", w: q.w || [], p: 2};
 }
 const num = x => { const t = String(x ?? "").replace(/\s/g, "").replace(",", "."); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null; };
+const TRACK = () => [10, 8, 6, 4, 2].map(p => ({p, t: ""}));
 function grade(q, v){
   if (!v) return 0;
+  if (q.mode === "track") return match(v.a, q.a) ? q.c[v.k]?.p || 0 : 0; // k = ledtråden de låste på
   if (q.mode === "text") return q.f.reduce((n, f, i) => n + (match(v[KEYS[i]], f.a) ? f.p : 0), 0);
   if (q.mode === "choice") return v.a === q.a ? q.p : 0;
   if (q.mode !== "num" || num(v.a) === null) return 0;
@@ -237,13 +275,14 @@ function gradeAll(q, ans, ids){
 const rule = q => q.mode === "text" ? (q.f.length > 1 ? q.f.map(f => `${f.l}: ${f.p} p`).join(", ") : `${q.f[0].p} poäng för rätt svar`)
   : q.mode === "choice" ? `${q.p} poäng för rätt svar`
   : q.mode === "pin" ? "Närmast får 3 poäng, sedan 2 och 1"
+  : q.mode === "track" ? "Lås in svaret när ni vill. Ju tidigare, desto mer poäng, men det går inte att ändra."
   : q.mode === "hand" ? `Upp till ${q.p} poäng, quizledaren rättar`
   : q.how === "near" ? `Närmast får ${q.p} poäng` : q.how === "exact" ? `${q.p} poäng för exakt rätt`
   : `Exakt rätt ${q.p} poäng` + (q.p > 1 ? `, högst 2 fel ${q.p - 1}` : "") + (q.p > 2 ? `, högst 5 fel ${q.p - 2}` : "");
-const facit = q => q.mode === "text" ? q.f.map(f => nice(f.a)).join(" – ") : q.mode === "pin" ? q.name || "Rätt plats" : String(q.a || "");
-const heading = q => q.q || {"Artist och låt": "Vilken låt är det?", "Årtal": "Vilket år kom låten?", "Knappnål på karta": "Sätt nålen så nära du kan", "Knappnål på bild": "Sätt nålen så nära du kan"}[q.typ] || q.typ || "Vad är rätt svar?";
+const facit = q => q.mode === "text" ? q.f.map(f => nice(f.a)).join(" – ") : q.mode === "pin" ? q.name || "Rätt plats" : q.mode === "track" ? nice(q.a) : String(q.a || "");
+const heading = q => q.q || {"Artist och låt": "Vilken låt är det?", "Årtal": "Vilket år kom låten?", "På spåret": "Vad är det vi söker?", "Knappnål på karta": "Sätt nålen så nära du kan", "Knappnål på bild": "Sätt nålen så nära du kan"}[q.typ] || q.typ || "Vad är rätt svar?";
 const said = v => { const a = KEYS.map(k => v?.[k]).filter(x => x !== undefined); return a.some(Boolean) ? a.map(x => x || "–").join(" / ") : "Inget svar"; };
-const saidQ = (on, right, v) => on ? (ll(v?.a) ? (right ? farTxt(on, far(on, v.a, right)) + " bort" : "Nålen är satt") : "Ingen nål") : said(v);
+const saidQ = (on, right, v, steps) => steps ? (has(v) ? `${v.a}, låst på ${steps[v.k] ?? "?"} poäng` : "Inget svar") : on ? (ll(v?.a) ? (right ? farTxt(on, far(on, v.a, right)) + " bort" : "Nålen är satt") : "Ingen nål") : said(v);
 const has = v => KEYS.some(k => v?.[k]);
 const labels = q => q.l || (q.t === "song" ? ["Artist", "Låt"] : ["Svar"]);
 
@@ -315,7 +354,7 @@ async function pinMap(el, o){
   if (!el) return;
   el.textContent = "Hämtar kartan …";
   try {
-    maps = maps.filter(m => m.getContainer().isConnected || m.keep || (m.remove(), false));
+    maps = maps.filter(m => m.getContainer().isConnected || m.keep || (setTimeout(() => m.remove(), 700), false));
     const [, base, i] = await Promise.all([leaf(), o.on === "img" ? null : land(), o.on === "img" ? loadPic(o.img) : null]);
     if (i) await i.decode();
     if (!el.isConnected) return;
@@ -361,6 +400,9 @@ async function pinMap(el, o){
     el.innerHTML = "<button>Kartan kom inte fram. Försök igen</button>"; el.firstChild.onclick = ev => { ev.preventDefault(); pinMap(el, o).then(m => m && o.ready?.(m)); };
   }
 }
+const ladder = (steps, n) => `<ol class="steps">${steps.map((p, i) => `<li class="${i === n - 1 ? "on" : i < n - 1 ? "was" : ""}">${Number(p)}</li>`).join("")}</ol>`;
+const clue = (c, cls = "") => `<div class="clue ${cls}"><b>${Number(c.p)} poäng</b>${c.t ? `<p>${esc(c.t)}</p>` : c.img ? "" : "<p>Lyssna på quizledaren.</p>"}${pic(c.img)}</div>`;
+const clues = q => Object.values(q.c || {});
 const mapBox = `<div class="map" id="map"></div>`;
 const guesses = (g, qk) => Object.entries(g?.teams || {}).filter(([, t]) => t?.name).map(([id, t]) => ({id, name: t.name, img: t.img, a: g.answers?.[qk]?.[id]?.a}));
 const distList = (on, right, gs) => `<ol class="dist">${gs.map(t => ({...t, d: far(on, t.a, right)})).sort((a, b) => a.d - b.d || a.name.localeCompare(b.name, "sv")).map(t => `<li>${bdg(t)}<span class="grow">${esc(t.name)}</span><b>${farTxt(on, t.d)}</b></li>`).join("")}</ol>`;
@@ -411,16 +453,20 @@ function standings(g){
     return {id, name: t.name, img: t.img, sum, plus: st.phase === "reveal" ? Number(g.points?.[st.qk]?.[id]) || 0 : 0};
   }).sort((a, b) => b.sum - a.sum || a.name.localeCompare(b.name, "sv"));
   rows.forEach(r => r.rank = 1 + rows.filter(x => x.sum > r.sum).length);
+  // Hur listan såg ut före den här frågan, för pilar och rörelse.
+  const was = [...rows].sort((a, b) => (b.sum - b.plus) - (a.sum - a.plus) || a.name.localeCompare(b.name, "sv"));
+  rows.forEach((r, i) => { r.up = !rows.some(x => x.sum - x.plus) ? 0 : 1 + rows.filter(x => x.sum - x.plus > r.sum - r.plus).length - r.rank; r.from = was.indexOf(r) - i; });
   return rows;
 }
-function board(g, me){
+function board(g, me, anim){
   const rows = standings(g), max = Math.max(1, ...rows.map(r => r.sum));
   if (!rows.length) return `<p class="soft">Inga lag än.</p>`;
-  return `<ol class="board">${rows.map(r => `<li class="${r.id === me ? "me" : ""}"><i style="width:${Math.max(0, r.sum) / max * 100}%"></i><span>${r.rank}</span>${bdg(r)}<span class="nm">${esc(r.name)}</span><span class="plus">${r.plus > 0 ? "+" + r.plus : ""}</span><b>${r.sum}</b></li>`).join("")}</ol>`;
+  const mv = g?.state?.phase === "reveal";
+  return `<ol class="board ${anim && mv ? "anim" : ""}">${rows.map(r => `<li class="${r.id === me ? "me" : ""}" style="--d:${r.from}"><i style="width:${Math.max(0, r.sum) / max * 100}%"></i><span class="rk">${r.rank}${mv && r.up ? `<small class="${r.up > 0 ? "upp" : ""}" aria-label="${r.up > 0 ? "upp" : "ner"} ${Math.abs(r.up)}">${r.up > 0 ? "▲" : "▼"}${Math.abs(r.up)}</small>` : ""}</span>${bdg(r)}<span class="nm">${esc(r.name)}</span><span class="plus">${r.plus > 0 ? "+" + r.plus : ""}</span><b>${r.sum}</b></li>`).join("")}</ol>`;
 }
 function winners(g){ const w = standings(g).filter(r => r.rank === 1).map(r => r.name); return w.length > 1 ? "Delad seger: " + w.join(" och ") : (w[0] || "Ingen") + " vann!"; }
 function podium(g){
-  const rows = standings(g), col = n => { const t = rows.filter(r => r.rank === n); return t.length ? `<div class="p${n} ${t.length > 1 ? "many" : ""}"><div class="who">${t.map(r => `<div>${bdg(r)}<span>${esc(r.name)}</span></div>`).join("")}</div><div class="st">${n}<small>${t[0].sum} poäng</small></div></div>` : ""; };
+  const rows = standings(g), col = n => { const t = rows.filter(r => r.rank === n); return t.length ? `<div class="p${n} ${t.length > 1 ? "many" : ""}"><div class="who">${t.map(r => `<div><div class="rec">${bdg(r)}</div><span>${esc(r.name)}</span></div>`).join("")}</div><div class="st">${n}<small>${t[0].sum} poäng</small></div></div>` : ""; };
   const paper = Array.from({length: 26}, (_, i) => `<u style="left:${(i * 37) % 100}%;background:${["#ffe45c", "#ff6f91", "#fff1f4"][i % 3]};animation-delay:${4 + (i % 9) * .3}s"></u>`).join("");
   return `<div class="podium">${col(2)}${col(1)}${col(3)}${paper}</div>`;
 }
@@ -432,9 +478,25 @@ function qr(url){
 const demoNote = base ? "" : `<p class="small soft gap">Demoläge: fungerar bara mellan flikar i samma webbläsare. Lägg in databasadressen för att köra med riktiga mobiler.</p>`;
 const go = h => { location.hash = h; };
 
+/* ---------- Omslag ---------- */
+const theme = n => { const v = String(n ? 1 + (n - 1) % 6 : 0); if (document.body.dataset.s !== v) document.body.dataset.s = v; };
+const ART = [
+  f => [130, 105, 80, 55, 30].map((x, i) => f("circle", `cx="215" cy="105" r="${x}"`, i)).join(""),
+  f => Array.from({length: 14}, (_, i) => { const a = i * Math.PI / 7, b = a + Math.PI / 14, p = t => `${(150 + 260 * Math.cos(t)).toFixed(1)} ${(100 + 260 * Math.sin(t)).toFixed(1)}`; return f("path", `d="M150 100L${p(a)}L${p(b)}z"`, i % 2); }).join("") + f("circle", 'cx="150" cy="100" r="34"', 2),
+  f => Array.from({length: 9}, (_, i) => f("path", `d="M${i * 44 - 60} 210l130-220h22l-130 220z"`, i)).join(""),
+  f => Array.from({length: 6}, (_, i) => f("path", `d="M-20 ${30 + i * 32}q42-46 85 0t85 0 85 0 85 0v200h-340z"`, i)).join(""),
+  f => Array.from({length: 40}, (_, i) => f("circle", `cx="${20 + (i % 8) * 37}" cy="${20 + (i >> 3) * 40}" r="${5 + (i * 7 % 5) * 2.6}"`, i * 5 % 7)).join(""),
+  f => Array.from({length: 15}, (_, i) => { const x = (i % 5) * 60, y = Math.floor(i / 5) * 60 + 10; return f("path", i % 2 ? `d="M${x} ${y}a30 30 0 0 0 60 0z"` : `d="M${x} ${y + 60}a30 30 0 0 1 60 0z"`, i); }).join("")
+];
+const art = n => `<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[((n || 1) - 1) % 6]((t, a, i) => `<${t} ${a} style="fill:var(--${["hot", "sun", "bar"][i % 3]})"/>`)}</svg>`;
+const cover = (n, cls, kick, title, sub = "", stick = "") => `<div class="cover ${cls}"><div class="lp"></div><div class="slv">${art(n)}<div class="tx"><p class="soft small">${kick}</p><h2 class="${title.length > 55 ? "long" : ""}">${esc(title)}</h2>${sub ? `<p class="small">${sub}</p>` : ""}</div></div>${stick}</div>`;
+const track = q => `Spår ${Number(q.n)} av ${Number(q.total)}${q.typ ? ". " + esc(q.typ) : ""}`;
+const crate = `<div class="crate" aria-hidden="true">${[2, 3, 1, 5, 4].map(i => `<div data-s="${i}">${art(i)}</div>`).join("")}</div>`;
+
 /* ---------- Startsida ---------- */
 function home(){
-  app.innerHTML = `<div class="disc"></div><h1>Musikquiz</h1>
+  theme(0);
+  app.innerHTML = `${crate}<h1>Musikquiz</h1>
   <form class="stack gap" id="f"><label>Spelkod<input id="code" class="big" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Fyra bokstäver"></label><button class="main">Gå med</button></form>
   <p class="gap"><button class="link" id="h">Jag är quizledare</button></p>${demoNote}`;
   $("#f").onsubmit = e => { e.preventDefault(); const c = $("#code").value.trim().toUpperCase(); if (/^[A-Z]{4}$/.test(c)) go(c); else $("#code").focus(); };
@@ -443,33 +505,76 @@ function home(){
 
 /* ---------- Lagets mobil ---------- */
 function team(code){
-  let g = null, me = LS.get("mq-team-" + code), shown = "", chain = Promise.resolve(), timer, flush = null, fixing = false;
+  let g = null, me = LS.get("mq-team-" + code), shown = "", chain = Promise.resolve(), timer, flush = null, onState = null, fixing = false;
   app.innerHTML = `<div id="top"></div><div id="bot" class="gap"></div>`;
   const top = $("#top"), bot = $("#bot");
 
   function join(){
     const ex = Object.entries(g.teams || {});
-    top.innerHTML = `<div class="disc"></div><h1>${esc(g.state.title || "Musikquiz")}</h1>
-    <form class="stack gap" id="f"><label>Lagnamn<input id="nm" class="big" maxlength="30" autocomplete="off"></label><button class="main">Gå med</button></form>
+    top.innerHTML = `${crate}<h1>${esc(g.state.title || "Musikquiz")}</h1>
+    <form class="stack gap" id="f"><label>Lagnamn<input id="nm" class="big" maxlength="30" autocomplete="off"></label>
+      <div class="ownb"><span id="pv"></span><div><button type="button" id="ob">Ladda upp eget klubbmärke</button><p class="soft small" id="om" role="status">Valfritt. Annars får ni ett av quizets märken.</p></div></div><input type="file" id="of" accept="image/*" hidden aria-label="Välj bild till klubbmärket"><button class="main" id="go">Gå med</button></form>
     ${ex.length ? `<div class="stack gap"><p class="soft">Har ni bytt mobil? Fortsätt som ert lag:</p><div class="row">${ex.map(([id, t]) => `<button class="ghost" data-id="${esc(id)}">${bdg(t)} ${esc(t.name)}</button>`).join("")}</div></div>` : ""}`;
     fill(bot, ""); showBadges(top);
+    let own = null;
+    $("#ob").onclick = () => $("#of").click();
+    $("#of").onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { own = await badge(f); const i = new Image(); i.alt = "Ert klubbmärke"; i.src = own; const b = document.createElement("span"); b.className = "bdg has"; b.append(i); $("#pv").replaceChildren(b); $("#ob").textContent = "Byt bild"; $("#om").textContent = "Det här blir ert klubbmärke."; }
+      catch { $("#om").textContent = "Bilden gick inte att läsa. Prova en JPG eller PNG."; }
+    };
     const enter = id => { me = id; LS.set("mq-team-" + code, id); shown = ""; draw(); };
     $("#f").onsubmit = async e => {
       e.preventDefault(); const name = $("#nm").value.trim(); if (!name) return $("#nm").focus();
       const same = Object.entries(g.teams || {}).some(([, t]) => t.name.toLowerCase() === name.toLowerCase());
       if (same) { offline(true, "Det lagnamnet är taget. Välj ett annat eller fortsätt som laget nedan."); return setTimeout(() => offline(false), 4000); }
-      const id = newId(), b = $("#f button"); b.disabled = true;
-      const t = {name}, img = freeBadge(g); if (img) t.img = img;
+      const id = newId(), b = $("#go"); b.disabled = true;
+      let img; if (own) { img = await sendOwn(own); if (!img) { b.disabled = false; return; } } else img = freeBadge(g);
+      const t = {name}; if (img) t.img = img;
       if (await save(`game/${code}/teams/${id}`, t)) { g.teams = {...g.teams, [id]: t}; enter(id); } else b.disabled = false;
     };
     $$("[data-id]").forEach(b => b.onclick = () => enter(b.dataset.id));
   }
 
+  function trackQ(st){ // ledtrådar: svaret låses en gång och kan sedan inte ändras
+    const q = st.q, qk = st.qk; let n = 0, busy = false, sure = null, done = null;
+    top.innerHTML = `${cover(q.n, "slim", track(q), q.q, esc(q.rule))}<div id="now"></div><div id="lk" class="stack gap"></div><div id="old" class="old stack gap"></div>`;
+    $("#lk").innerHTML = `<label>Ert svar<input id="a" class="big" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false"></label><button class="main" id="lb"></button><p id="s" role="status"></p>`;
+    const inp = $("#a"), btn = $("#lb"), msg = $("#s"), pt = () => q.steps[n - 1];
+    const label = () => { clearTimeout(sure); sure = null; btn.textContent = `Lås in för ${pt()} poäng`; };
+    const locked = v => { done = v; clearTimeout(sure); $("#lk").innerHTML = `<div class="panel"><p class="soft">Inlåst på ${Number(q.steps[v.k])} poäng</p><h3 style="font-size:24px">${esc(v.a)}</h3></div>`; };
+    const lock = async () => {
+      const a = inp.value.trim(); if (!a || busy || done) return;
+      const v = {a, k: n - 1}; busy = true; btn.disabled = inp.disabled = true; msg.textContent = "Låser in …";
+      try { await db.put(`game/${code}/answers/${qk}/${me}`, v); if (!done) locked(v); }
+      catch (e) { if (!done) { msg.textContent = e.status ? "Svaren är stängda." : "Svaret gick inte iväg. Kolla täckningen och försök igen."; btn.disabled = inp.disabled = false; label(); } }
+      busy = false;
+    };
+    btn.onclick = () => {
+      if (!inp.value.trim()) { msg.textContent = "Skriv ett svar först."; return inp.focus(); }
+      if (sure) return lock();
+      btn.textContent = "Säker? Tryck igen för att låsa"; msg.textContent = "Det går inte att ändra efteråt."; sure = setTimeout(() => { label(); msg.textContent = ""; }, 5000);
+    };
+    inp.oninput = () => { if (sure) label(); msg.textContent = ""; };
+    inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); };
+    onState = s => {
+      const mine = g.answers?.[qk]?.[me]; if (has(mine) && !done) locked(mine);
+      const c = clues(s.q); if (c.length === n) return;
+      n = c.length;
+      $("#now").innerHTML = ladder(q.steps, n) + clue(c[n - 1], "fresh");
+      $("#old").innerHTML = c.slice(0, -1).reverse().map(x => clue(x)).join("");
+      showPics(top); if (!done && !busy) label();
+    };
+    onState(st);
+    flush = () => { flush = null; lock(); if (!done) btn.disabled = inp.disabled = true; }; // skrivet men inte låst: låses på sista ledtråden
+  }
+
   function question(st){
+    if (st.q.t === "track") return trackQ(st);
     const q = st.q, old = g.answers?.[st.qk]?.[me] || {}, ls = labels(q), val = {};
     (q.t === "text" || q.t === "song" ? ls.map((_, i) => KEYS[i]) : ["a"]).forEach(k => val[k] = old[k] || "");
     const fld = (k, l, x = "") => `<label>${esc(l)}<input id="${k}" class="big" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(val[k])}" ${x}></label>`;
-    top.innerHTML = `<p class="soft">Fråga ${q.n} av ${q.total}${q.typ ? ". " + esc(q.typ) : ""}</p><h2>${esc(q.q)}</h2><p class="soft small">${esc(q.rule)}</p>${qpic(q)}
+    top.innerHTML = `${cover(q.n, "", track(q), q.q, esc(q.rule))}${qpic(q)}
     <div class="stack gap">${q.t === "pin" ? `${mapBox}<p class="soft small">Tryck där ni tror att det är. Zooma med två fingrar och flytta nålen hur ni vill.</p>` : q.o ? q.o.map(o => `<button class="opt" data-o="${esc(o)}" aria-pressed="${o === val.a}">${esc(o)}</button>`).join("")
       : q.t === "hand" ? `<label>Svar<textarea id="a" maxlength="400" style="min-height:110px">${esc(val.a)}</textarea></label>`
       : q.t === "num" || q.t === "year" ? fld("a", "Svar", 'inputmode="decimal"') : ls.map((l, i) => fld(KEYS[i], l)).join("")}</div>
@@ -498,16 +603,27 @@ function team(code){
     $$("[data-o]").forEach(b => b.onclick = () => { val.a = b.dataset.o; $$("[data-o]").forEach(x => x.setAttribute("aria-pressed", x === b)); send(); });
   }
 
+  async function sendOwn(data){
+    const k = "bild" + rnd(24, "abcdefghijkmnpqrstuvwxyz23456789");
+    if (!await save("quiz/" + k, data)) return null;
+    offline(false); LS.set("mq-own-" + code, k); return k;
+  }
   async function wear(img){ // byt klubbmärke
     if (fixing) return; fixing = true;
     const t = {name: g.teams[me].name}; if (img) t.img = img;
     await save(`game/${code}/teams/${me}`, t); fixing = false;
   }
   function lobby(t){
-    const list = badges(g), used = Object.entries(g.teams).filter(([id]) => id !== me).map(([, x]) => x.img);
-    top.innerHTML = (t.img ? `<div style="text-align:center;margin:10px 0 20px">${bdg(t, "xl")}</div>` : `<div class="disc spin"></div>`)
+    const mineOwn = LS.get("mq-own-" + code), list = [...new Set([...(mineOwn ? [mineOwn] : []), ...(t.img ? [t.img] : []), ...badges(g)])], used = Object.entries(g.teams).filter(([id]) => id !== me).map(([, x]) => x.img);
+    top.innerHTML = `<div class="disc spin">${t.img ? bdg(t, "xl") : ""}</div>`
       + `<h2>${esc(t.name)} är med!</h2><p class="soft">Låt mobilen ligga framme. Första frågan dyker upp här.</p>`
-      + (list.length ? `<h3 class="gap" style="margin-bottom:12px">Välj klubbmärke</h3><div class="pickgrid">${list.map((b, i) => `<button data-w="${esc(b)}" aria-label="Märke ${i + 1}" aria-pressed="${b === t.img}" ${used.includes(b) ? "disabled" : ""}>${bdg({img: b, name: "…"})}</button>`).join("")}</div>` : "");
+      + (list.length ? `<h3 class="gap" style="margin-bottom:12px">Välj klubbmärke</h3><div class="pickgrid">${list.map((b, i) => `<button data-w="${esc(b)}" aria-label="Märke ${i + 1}" aria-pressed="${b === t.img}" ${used.includes(b) ? "disabled" : ""}>${bdg({img: b, name: "…"})}</button>`).join("")}</div>` : "") + `<input type="file" id="of" accept="image/*" hidden aria-label="Välj bild till klubbmärket"><p class="gap"><button id="ob">Ladda upp eget klubbmärke</button></p><p id="om" role="status"></p>`;
+    $("#ob").onclick = () => $("#of").click();
+    $("#of").onchange = async e => {
+      const f = e.target.files[0]; if (!f) return; $("#ob").disabled = true; let k;
+      try { k = await sendOwn(await badge(f)); } catch { if ($("#om")) $("#om").textContent = "Bilden gick inte att läsa. Prova en JPG eller PNG."; }
+      if (k) await wear(k); if ($("#ob")) $("#ob").disabled = false;
+    };
     $$("[data-w]").forEach(b => b.onclick = () => wear(b.dataset.w));
   }
 
@@ -515,25 +631,27 @@ function team(code){
     if (!g?.state) { if (shown !== "none") { shown = "none"; top.innerHTML = `<h2>Hittar inget quiz med koden ${esc(code)}</h2><p class="gap"><button id="x">Tillbaka</button></p>`; $("#x").onclick = () => go(""); } fill(bot, ""); return; }
     if (!me || !g.teams?.[me]) { if (shown !== "join") { shown = "join"; join(); } return; }
     const st = g.state, meT = g.teams[me];
+    theme(st.q && st.phase !== "lobby" && st.phase !== "end" ? st.q.n : 0);
     // Två lag tog samma märke samtidigt: det ena får ett nytt.
     if (st.phase === "lobby" && meT.img && Object.entries(g.teams).some(([id, t]) => t.img === meT.img && id < me)) wear(freeBadge(g));
     const mine = g.answers?.[st.qk]?.[me], pts = Number(g.points?.[st.qk]?.[me]) || 0;
     const key = st.phase === "open" ? "q" + st.qk : [st.phase, st.qk, JSON.stringify(mine || 0), pts, st.phase === "end" ? podium(g) : st.phase === "lobby" ? JSON.stringify([g.teams, badges(g)]) : ""].join();
     if (key !== shown) {
-      clearTimeout(timer); timer = flush = null;
+      clearTimeout(timer); timer = flush = onState = null;
       shown = key;
       if (st.phase === "open") question(st);
-      else if (st.phase === "closed") top.innerHTML = `<p class="soft">Fråga ${st.q.n} av ${st.q.total}</p><h2>Svaren är stängda</h2><p class="gap">Ert svar: <b>${esc(saidQ(st.q.on, "", mine))}</b></p><p class="soft">Facit kommer strax.</p>`;
-      else if (st.phase === "reveal") top.innerHTML = `<p class="soft">Rätt svar</p><h2>${esc(st.answer)}</h2>${st.right ? "" : pic(st.q.img)}<p class="gap">Ert svar: <b>${esc(saidQ(st.q.on, st.right, mine))}</b></p><p class="code" style="letter-spacing:0">${pts} poäng</p>${st.right ? mapBox + distList(st.q.on, st.right, guesses(g, st.qk)) : ""}`;
+      else if (st.phase === "closed") top.innerHTML = `${cover(st.q.n, "shut", track(st.q), "Svaren är stängda")}<p>Ert svar: <b>${esc(saidQ(st.q.on, "", mine, st.q.steps))}</b></p><p class="soft">Facit kommer strax.</p>`;
+      else if (st.phase === "reveal") top.innerHTML = `${cover(st.q.n, "out", "Rätt svar", st.answer, "", `<div class="sticker">${pts}<small>poäng</small></div>`)}${st.right ? "" : pic(st.q.img)}<p>Ert svar: <b>${esc(saidQ(st.q.on, st.right, mine, st.q.steps))}</b></p>${st.right ? mapBox + distList(st.q.on, st.right, guesses(g, st.qk)) : ""}`;
       else if (st.phase === "end") top.innerHTML = `<h2>Prispallen</h2>${podium(g)}<h1 class="late gap">${esc(winners(g))}</h1>`;
       else lobby(meT);
       showBadges(top);
       if (st.phase === "reveal") { showPics(top); if (st.right) pinMap($("#map"), {on: st.q.on, img: st.q.img, right: st.right, guesses: guesses(g, st.qk)}); }
     }
     if (st.pin) { leaf().catch(() => {}); land().catch(() => {}); } // hämta kartan i förväg
+    if (st.phase === "open") onState?.(st);
     if (st.phase === "open" && st.closing) flush?.();
     bot.className = st.phase === "end" ? "gap late" : "gap";
-    fill(bot, st.phase === "open" ? "" : `<h3 style="margin-bottom:12px">${st.phase === "lobby" ? "Lagen" : st.phase === "end" ? "Slutställning" : "Ställning"}</h3>${board(g, me)}`);
+    fill(bot, st.phase === "open" ? "" : `<h3 style="margin-bottom:12px">${st.phase === "lobby" ? "Lagen" : st.phase === "end" ? "Slutlistan" : "Topplistan"}</h3>${board(g, me, true)}`);
   }
   return db.listen("game/" + code, v => { g = v; draw(); });
 }
@@ -545,14 +663,16 @@ function tv(code){
   const stop = db.listen("game/" + code, g => {
     if (!g?.state) { app.innerHTML = `<h2>Väntar på quizet …</h2>`; was = ""; return; }
     const st = g.state, q = st.q, n = Object.values(g.answers?.[st.qk] || {}).filter(has).length, m = Object.keys(g.teams || {}).length;
+    theme(q && st.phase !== "lobby" && st.phase !== "end" ? q.n : 0);
     const left = st.phase === "lobby" ? `<h2>${esc(st.title || "Musikquiz")}</h2><div class="gap">${qr(pageUrl() + "#" + code)}</div><p class="gap soft">Skanna för att gå med. Kod:</p><p class="code">${code}</p>`
       : st.phase === "end" ? `${podium(g)}<h2 class="late gap">${esc(winners(g))}</h2>`
-      : st.phase === "reveal" ? `<p class="soft">Fråga ${q.n} av ${q.total}: ${esc(q.q)}</p><h2 style="color:var(--sun)">${esc(st.answer)}</h2>${st.right ? mapBox : pic(q.img)}`
-      : `<p class="soft">Fråga ${q.n} av ${q.total}</p><h2>${esc(q.q)}</h2>${qpic(q)}${q.t === "pin" ? mapBox : q.o ? `<div class="stack gap">${q.o.map(o => `<div class="panel">${esc(o)}</div>`).join("")}</div>` : q.img ? "" : `<div class="disc ${st.phase === "open" ? "spin" : ""} gap"></div>`}`;
+      : st.phase === "reveal" ? `${cover(q.n, "out " + (st.right || q.img ? "mini" : "big"), "Rätt svar. " + esc(q.q), st.answer)}${st.right ? mapBox : pic(q.img)}`
+      : `${cover(q.n, (st.phase === "closed" ? "shut " : "") + (q.o || q.img || q.t === "pin" || q.t === "track" ? "mini" : "big"), track(q), q.q)}${qpic(q)}${q.t === "track" ? ladder(q.steps, clues(q).length) + clue(clues(q).at(-1), "fresh") : q.t === "pin" ? mapBox : q.o ? `<div class="stack gap">${q.o.map(o => `<div class="panel">${esc(o)}</div>`).join("")}</div>` : ""}`;
     if (left !== was) { was = left; app.innerHTML = `<div class="cols"><div>${left}<p class="gap" id="cnt"></p></div><div id="bd" class="${st.phase === "end" ? "late" : ""}"></div></div>`; showPics(); showBadges();
       if ($("#map")) pinMap($("#map"), {on: q.on, img: q.img, view: q.view, right: st.phase === "reveal" ? st.right : "", guesses: guesses(g, st.qk)}); }
-    $("#cnt").textContent = st.phase === "open" ? `${n} av ${m} lag har svarat` : st.phase === "closed" ? "Svaren är stängda" : "";
-    fill($("#bd"), board(g) + (st.phase === "reveal" && st.right ? `<h3 class="gap">Avstånd</h3>` + distList(q.on, st.right, guesses(g, st.qk)) : ""));
+    if (q?.t === "track" && st.phase === "open") fill($("#cnt"), `${n} av ${m} lag har låst in<span class="locks">${Object.entries(g.teams || {}).filter(([id, t]) => t?.name && has(g.answers?.[st.qk]?.[id])).map(([, t]) => bdg(t)).join("")}</span>`);
+    else $("#cnt").textContent = st.phase === "open" ? `${n} av ${m} lag har svarat` : st.phase === "closed" ? "Svaren är stängda" : "";
+    fill($("#bd"), (st.phase === "reveal" ? `<h3 style="margin-bottom:12px">Topplistan</h3>` : "") + board(g, null, true) + (st.phase === "reveal" && st.right ? `<h3 class="gap">Avstånd</h3>` + distList(q.on, st.right, guesses(g, st.qk)) : ""));
   });
   return () => { app.className = ""; stop(); };
 }
@@ -618,7 +738,7 @@ function host(key){
   const idx = () => quiz.qs.findIndex(q => q.id === g?.state?.qk);
   function follow(){ stop?.(); g = null; stop = db.listen("game/" + quiz.code, v => { g = v; if (tab === "play" && !busy) play(); if (tab === "mar" && !up1) mar(); }); }
   async function handOut(){ // lag som saknar märke får ett ledigt
-    for (const [id, t] of Object.entries(g?.teams || {})) if (t.name && !quiz.badges.includes(t.img)) { const img = freeBadge(g); if (!img) break; g.teams[id] = {name: t.name, img}; await save(P("teams/" + id), g.teams[id]); }
+    for (const [id, t] of Object.entries(g?.teams || {})) if (t.name && !t.img) { const img = freeBadge(g); if (!img) break; g.teams[id] = {name: t.name, img}; await save(P("teams/" + id), g.teams[id]); }
   }
 
   (async () => {
@@ -634,11 +754,11 @@ function host(key){
 
   const tabs = () => `<div class="tabs">${[["play","Spela"],["qs","Frågor"],["mar","Märken"],["inv","Bjud in"]].map(([k, l]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
   const bindTabs = () => $$("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; edit = null; render(); });
-  const render = () => ({play, qs, mar, inv})[tab]();
+  const render = () => { theme(0); return ({play, qs, mar, inv})[tab](); };
 
   async function act(f){ if (busy) return; busy = true; $$("button").forEach(b => b.disabled = true); try { await f(); } finally { busy = false; if (!dead && tab === "play") play(); } }
-  function pub(q, i){ const o = {t: q.mode, typ: q.typ || "", q: heading(q), rule: rule(q), n: i + 1, total: quiz.qs.length}; if (q.img) o.img = q.img; if (q.mode === "text") o.l = q.f.map(f => f.l); if (q.mode === "choice") o.o = mix(q); if (q.mode === "pin") { o.on = q.on; if (q.on === "map") o.view = q.view; } return o; }
-  const openQ = i => act(async () => { const q = quiz.qs[i]; await handOut(); await setState({phase: "open", title: quiz.title, qk: q.id, q: pub(q, i)}); scrollTo(0, 0); });
+  function pub(q, i, n = 1){ const o = {t: q.mode, typ: q.typ || "", q: heading(q), rule: rule(q), n: i + 1, total: quiz.qs.length}; if (q.img) o.img = q.img; if (q.mode === "text") o.l = q.f.map(f => f.l); if (q.mode === "choice") o.o = mix(q); if (q.mode === "track") { o.steps = q.c.map(c => c.p); o.c = q.c.slice(0, n); } if (q.mode === "pin") { o.on = q.on; if (q.on === "map") o.view = q.view; } return o; }
+  const openQ = i => act(async () => { const q = quiz.qs[i]; const keep = g?.state?.qk === q.id ? Math.max(1, clues(g.state.q).length) : 1; await handOut(); await setState({phase: "open", title: quiz.title, qk: q.id, q: pub(q, i, keep)}); scrollTo(0, 0); });
   const closeQ = q => act(async () => {
     $("#close").textContent = "Stänger …";
     if (!await save(P("state/closing"), true)) return;
@@ -650,6 +770,7 @@ function host(key){
 
   function play(){
     const st = g?.state, i = idx(), q = quiz.qs[i], n = quiz.qs.length, teams = Object.entries(g?.teams || {}).filter(([, t]) => t?.name);
+    theme(q && st?.phase !== "end" ? i + 1 : 0);
     let h = tabs();
     if (!n) h += `<h2>Inga frågor än</h2><p class="gap">Lägg till några under Frågor.</p>`;
     else if (!st || st.phase === "lobby" || (!q && st.phase !== "end")) h += `<h2>${teams.length ? teams.length + (teams.length === 1 ? " lag är med" : " lag är med") : "Väntar på lagen"}</h2><p class="soft">Visa QR-koden under Bjud in. Starta när alla är med.</p>
@@ -660,11 +781,15 @@ function host(key){
       const ans = g.answers?.[q.id] || {}, cnt = teams.filter(([id]) => has(ans[id])).length;
       h += `<p class="soft">Fråga ${i + 1} av ${n}. ${esc(q.typ)}</p><h2>${esc(heading(q))}</h2>${q.mode === "pin" && st.phase !== "open" ? `<div id="hm"></div>` : pic(q.img)}
       <div class="panel gap">${q.s ? `<p class="soft small">Spela eller visa</p><h3 style="margin-bottom:12px">${esc(q.s)}</h3>` : ""}<p class="soft small">Rätt svar</p><h3>${esc(facit(q) || "Du avgör")}</h3></div>`;
-      if (st.phase === "open") h += `<p class="gap" style="font-size:22px"><b>${cnt} av ${teams.length}</b> lag har svarat</p><p class="soft">${teams.filter(([id]) => !has(ans[id])).map(([, t]) => esc(t.name)).join(", ").replace(/^(.)/, "Väntar på: $1")}</p><div class="gap"><button class="main" id="close">Stäng svaren</button></div>`;
+      const nc = q.mode === "track" ? clues(st.q || {}).length : 0, next = q.mode === "track" && q.c[nc];
+      if (nc && st.phase === "open") h += `<div class="gap">${ladder(q.c.map(c => c.p), nc)}${clue(q.c[nc - 1] || q.c[0])}</div>
+        <p class="gap" style="font-size:22px"><b>${cnt} av ${teams.length}</b> lag har låst in</p><div class="stack" style="margin-top:10px">${teams.map(([id, t]) => `<div class="row">${bdg(t)}<span class="grow">${esc(t.name)}</span><b>${has(ans[id]) ? `${Number(q.c[ans[id].k]?.p) || "?"} p` : `<span class="soft">Tänker</span>`}</b></div>`).join("")}</div>
+        <div class="stack gap">${next ? `<button class="main" id="nextc">Visa ledtråden för ${next.p} poäng</button><p class="soft small">Nästa: ${esc(next.t || (next.img ? "bild" : "ingen text"))}</p><button class="ghost" id="close">Stäng svaren redan nu</button>` : `<button class="main" id="close">Stäng svaren</button>`}</div>`;
+      else if (st.phase === "open") h += `<p class="gap" style="font-size:22px"><b>${cnt} av ${teams.length}</b> lag har svarat</p><p class="soft">${teams.filter(([id]) => !has(ans[id])).map(([, t]) => esc(t.name)).join(", ").replace(/^(.)/, "Väntar på: $1")}</p><div class="gap"><button class="main" id="close">Stäng svaren</button></div>`;
       else {
-        h += `<div class="gap"><h3>${st.phase === "closed" ? (q.mode === "hand" ? `Ge poäng, högst ${q.p}` : "Rättat automatiskt, justera vid behov") : "Poängen är visade, går att justera"}</h3>${teams.map(([id, t]) => { const p = Number(g.points?.[q.id]?.[id]) || 0; return `<div class="ans"><div><b>${bdg(t)} ${esc(t.name)}</b><div class="${ans[id] ? "" : "soft"}">${esc(saidQ(q.mode === "pin" && q.on, q.a, ans[id]))}</div></div><div class="pts"><button data-adj="${esc(id)}" data-v="${p - 1}" aria-label="Minska poäng för ${esc(t.name)}">−</button><b>${p}</b><button data-adj="${esc(id)}" data-v="${p + 1}" aria-label="Öka poäng för ${esc(t.name)}">+</button></div></div>`; }).join("")}</div><div class="gap">`;
+        h += `<div class="gap"><h3>${st.phase === "closed" ? (q.mode === "hand" ? `Ge poäng, högst ${q.p}` : "Rättat automatiskt, justera vid behov") : "Poängen är visade, går att justera"}</h3>${teams.map(([id, t]) => { const p = Number(g.points?.[q.id]?.[id]) || 0; return `<div class="ans"><div><b>${bdg(t)} ${esc(t.name)}</b><div class="${ans[id] ? "" : "soft"}">${esc(saidQ(q.mode === "pin" && q.on, q.a, ans[id], q.mode === "track" && q.c.map(c => c.p)))}</div></div><div class="pts"><button data-adj="${esc(id)}" data-v="${p - 1}" aria-label="Minska poäng för ${esc(t.name)}">−</button><b>${p}</b><button data-adj="${esc(id)}" data-v="${p + 1}" aria-label="Öka poäng för ${esc(t.name)}">+</button></div></div>`; }).join("")}</div><div class="gap">`;
         h += st.phase === "closed" ? `<button class="main" id="reveal">Visa facit och poäng</button>` : i + 1 < n ? `<button class="main" data-open="${i + 1}">Nästa fråga</button>` : `<button class="main" id="end">Visa slutresultatet</button>`;
-        h += `</div>${st.phase === "closed" ? `<p class="gap"><button class="link" data-open="${i}">Öppna svaren igen</button></p>` : `<p class="gap"><button class="link" id="ins">Lägg in en ny fråga härnäst</button></p><div class="gap"><h3 style="margin-bottom:12px">Ställning</h3>${board(g)}</div>`}`;
+        h += `</div>${st.phase === "closed" ? `<p class="gap"><button class="link" data-open="${i}">Öppna svaren igen</button></p>` : `<p class="gap"><button class="link" id="ins">Lägg in en ny fråga härnäst</button></p><div class="gap"><h3 style="margin-bottom:12px">Topplistan</h3>${board(g)}</div>`}`;
       }
     }
     app.innerHTML = h; bindTabs(); showPics(); showBadges();
@@ -673,10 +798,11 @@ function host(key){
       if (hostMap?.k !== k) { if (hostMap?.m) hostMap.m.keep = false; const box = document.createElement("div"); box.className = "map"; $("#hm").append(box); const hm = hostMap = {k, box}; pinMap(box, {on: q.on, img: q.img, right: q.a, guesses: gs, keep: true}).then(m => hm.m = m); }
       else $("#hm").append(hostMap.box);
     }
-    if ($("#ins")) $("#ins").onclick = () => { tab = "qs"; start(blank("Egen fråga"), i + 1); };
+    if ($("#ins")) $("#ins").onclick = () => { tab = "qs"; theme(0); start(blank("Egen fråga"), i + 1); };
     $$("[data-open]").forEach(b => b.onclick = () => openQ(+b.dataset.open));
     $$("[data-kick]").forEach(b => b.onclick = () => act(() => save(P("teams/" + b.dataset.kick), null)));
     $$("[data-adj]").forEach(b => b.onclick = () => act(() => save(P(`points/${q.id}/${b.dataset.adj}`), +b.dataset.v)));
+    if ($("#nextc")) $("#nextc").onclick = () => act(async () => { if (await save(P("state/q/c"), q.c.slice(0, clues(g.state.q).length + 1))) scrollTo(0, 0); });
     if ($("#close")) $("#close").onclick = () => closeQ(q);
     if ($("#reveal")) $("#reveal").onclick = () => act(() => setState({...st, phase: "reveal", ...(q.mode === "pin" ? {right: q.a} : {}), answer: (facit(q) || "Quizledaren har rättat") + (q.s && facit(q) && q.s !== facit(q) ? ` (${q.s})` : "")}));
     if ($("#end")) $("#end").onclick = () => act(() => setState({phase: "end", title: quiz.title}));
@@ -686,10 +812,10 @@ function host(key){
   const T = {
     "Artist och låt": {mode: "text", f: [{l: "Artist", a: "", p: 1}, {l: "Låt", a: "", p: 1}]},
     "Årtal": {mode: "num", p: 3, how: "steps"}, "Flerval": {mode: "choice", p: 2},
-    "Bildfråga": {mode: "text"}, "Knappnål på karta": {mode: "pin", on: "map", view: PRE.varld[1]}, "Knappnål på bild": {mode: "pin", on: "img"}, "Egen fråga": {mode: "text", typ: ""}
+    "Bildfråga": {mode: "text"}, "Knappnål på karta": {mode: "pin", on: "map", view: PRE.varld[1]}, "Knappnål på bild": {mode: "pin", on: "img"}, "På spåret": {mode: "track", c: TRACK()}, "Egen fråga": {mode: "text", typ: ""}
   };
   const blank = t => ({id: newId(), typ: t, q: "", s: "", a: "", w: [], p: 1, how: "steps", f: [{l: "Svar", a: "", p: 1}], ...structuredClone(T[t])});
-  function start(q, at){ edit = {d: {p: 1, how: "steps", a: "", w: [], f: [{l: "Svar", a: "", p: 1}], ...structuredClone(q)}, at, old: q.img}; editor(); scrollTo(0, 0); }
+  function start(q, at){ edit = {d: {p: 1, how: "steps", a: "", w: [], f: [{l: "Svar", a: "", p: 1}], ...structuredClone(q)}, at, old: q.img, cim: (q.c || []).map(c => c.img).filter(Boolean), keep: (q.c || []).map(c => c.img)}; editor(); scrollTo(0, 0); }
   function editor(){
     const d = edit.d, isNew = edit.at !== undefined;
     const f = (k, l, v, x = "") => `<label>${l}<input id="${k}" value="${esc(v)}" ${x}></label>`;
@@ -698,12 +824,15 @@ function host(key){
       ${f("typ", "Typ av fråga, skriv vad du vill", d.typ, 'maxlength="40" list="tl" placeholder="Till exempel Intro, Vem är på bilden"')}<datalist id="tl">${Object.keys(T).slice(0, -1).map(t => `<option value="${t}">`).join("")}</datalist>
       <label>Fråga till lagen<textarea id="q" maxlength="300" style="min-height:84px">${esc(d.q)}</textarea></label>
       ${f("s", "Låt att spela eller egen anteckning (valfritt)", d.s, 'maxlength="150"')}<p class="soft small">Syns bara för dig tills facit visas.</p>
-      <div><b>Bild (valfritt)</b>${pic(d.img)}<input type="file" id="file" accept="image/*" aria-label="Välj bild" hidden><div class="row" style="margin-top:8px"><button id="pick">${d.img ? "Byt bild" : "Välj bild"}</button>${d.img ? `<button class="ghost" id="nopic">Ta bort bilden</button>` : ""}</div></div>
+      ${d.mode === "track" ? "" : `<div><b>Bild (valfritt)</b>${pic(d.img)}<input type="file" id="file" accept="image/*" aria-label="Välj bild" hidden><div class="row" style="margin-top:8px"><button id="pick">${d.img ? "Byt bild" : "Välj bild"}</button>${d.img ? `<button class="ghost" id="nopic">Ta bort bilden</button>` : ""}</div></div>`}
       <label>Så svarar lagen<select id="mode">${Object.entries(MODES).map(([k, l]) => `<option value="${k}" ${k === d.mode ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       ${d.mode === "text" ? d.f.map((x, i) => `<div class="fld"><label>Etikett<input id="l${i}" maxlength="30" value="${esc(x.l)}"></label><label>Rätt svar<input id="a${i}" value="${esc(x.a)}"></label><label>Poäng<input id="p${i}" inputmode="numeric" maxlength="3" value="${esc(x.p)}"></label></div>`).join("")
           + `<div class="row">${d.f.length < 4 ? `<button id="more">+ Svarsfält</button>` : ""}${d.f.length > 1 ? `<button class="ghost" id="less">Ta bort sista fältet</button>` : ""}</div><p class="soft small">Fler godkända svar skiljs med |, till exempel Prince | The Artist.</p>`
         : d.mode === "choice" ? f("a", "Rätt svar", d.a) + `<label>Fel svar, ett per rad<textarea id="w" style="min-height:110px">${esc(d.w.join("\n"))}</textarea></label>` + pts("Poäng")
         : d.mode === "num" ? f("a", "Rätt svar", d.a, 'inputmode="decimal"') + `<label>Poängregel<select id="how">${Object.entries(HOW).map(([k, l]) => `<option value="${k}" ${k === d.how ? "selected" : ""}>${l}</option>`).join("")}</select></label>` + pts("Full poäng")
+        : d.mode === "track" ? f("a", "Rätt svar", d.a) + `<p class="soft small">Fler godkända svar skiljs med |, till exempel Göteborg | Gothenburg.</p>
+            ${d.c.map((c, i) => `<div class="panel stack"><div class="row"><h3 class="grow">Ledtråd ${i + 1}</h3><label style="width:92px">Poäng<input id="cp${i}" inputmode="numeric" maxlength="3" value="${esc(c.p)}"></label></div><label>Text (valfritt)<textarea id="ct${i}" maxlength="600" style="min-height:96px">${esc(c.t)}</textarea></label>${pic(c.img)}<div class="row"><button data-cimg="${i}">${c.img ? "Byt bild" : "Välj bild"}</button>${c.img ? `<button class="ghost" data-cdel="${i}">Ta bort bilden</button>` : ""}</div></div>`).join("")}
+            <input type="file" id="cf" accept="image/*" hidden aria-label="Välj bild till ledtråden"><div class="row">${d.c.length < 8 ? `<button id="cmore">+ Ledtråd</button>` : ""}${d.c.length > 1 ? `<button class="ghost" id="cless">Ta bort sista ledtråden</button>` : ""}</div>`
         : d.mode === "pin" ? `<label>Nålen sätts på<select id="on"><option value="map">En karta</option><option value="img" ${d.on === "img" ? "selected" : ""}>Bilden ovanför</option></select></label>`
           + (d.on !== "img" ? `<div><b>Rätt plats</b><p class="soft small">Tryck på kartan. Ortnamnen syns bara här, inte för lagen.</p>${mapBox}</div>` + f("co", "Eller klistra in koordinater från Google Maps", ll(d.a) ? d.a : "", 'placeholder="55.7047, 13.1910"')
               + `<label>Det här ser lagen från början<select id="view">${Object.values(PRE).map(([l, v]) => `<option value="${v}" ${v === d.view ? "selected" : ""}>${l}</option>`).join("")}${Object.values(PRE).some(x => x[1] === d.view) ? "" : `<option value="${esc(d.view)}" selected>Eget utsnitt</option>`}</select></label><div><button id="own">Använd utsnittet jag ser på kartan nu</button></div>`
@@ -715,6 +844,7 @@ function host(key){
     const int = x => Math.min(100, Math.max(1, parseInt(x) || 1));
     const read = () => {
       for (const k of ["typ", "q", "s", "a", "how", "name", "view", "on"]) if ($("#" + k)) d[k] = $("#" + k).value.trim();
+      if ($("#cp0")) d.c = d.c.map((c, i) => ({...c, p: int($("#cp" + i).value), t: $("#ct" + i).value.trim()}));
       if ($("#p")) d.p = int($("#p").value);
       if ($("#w")) d.w = $("#w").value.split("\n").map(x => x.trim()).filter(Boolean);
       if ($("#a0")) d.f = d.f.map((_, i) => ({l: $("#l" + i).value.trim() || "Svar", a: $("#a" + i).value.trim(), p: int($("#p" + i).value)}));
@@ -722,20 +852,39 @@ function host(key){
     const re = fn => () => { read(); fn?.(); editor(); };
     const drop = k => { if (k) db.put("quiz/" + k, null).catch(() => {}); };
     const gone = () => { edit = null; qs(); };
-    $("#mode").onchange = e => { const m = e.target.value; read(); if (m === "pin" || d.mode === "pin") d.a = ""; d.mode = m; if (m === "pin") { d.on ??= "map"; d.view ??= PRE.varld[1]; } editor(); $("#mode").focus(); };
+    $("#mode").onchange = e => { const m = e.target.value; read(); if (m === "pin" || d.mode === "pin") d.a = ""; if (m === "track") d.c ??= TRACK(); d.mode = m; if (m === "pin") { d.on ??= "map"; d.view ??= PRE.varld[1]; } editor(); $("#mode").focus(); };
     if ($("#on")) $("#on").onchange = re(() => { d.a = ""; d.view ??= PRE.varld[1]; });
     if ($("#map")) {
       let em = null; const c = ll(d.a), near = d.on !== "img" && (edit.seen || (c ? [c[0] - 4, c[1] - 7, c[0] + 4, c[1] + 7].join() : d.view));
       pinMap($("#map"), {on: d.on, img: d.img, view: near, names: d.on !== "img", value: d.a, pick: v => { d.a = v; if ($("#co")) $("#co").value = v; }, ready: m => em = m}).then(m => { if (m) { em = m; if (d.on !== "img") m.on("moveend", () => edit && (edit.seen = seen(m))); } });
       const seen = m => { const b = m.getBounds(); return [Math.max(-85, b.getSouth()), b.getWest(), Math.min(85, b.getNorth()), b.getEast()].map(x => +x.toFixed(3)).join(); };
-      if ($("#co")) $("#co").oninput = e => { const p = ll(e.target.value); d.a = p && Math.abs(p[0]) <= 85 && Math.abs(p[1]) <= 180 ? p.join() : ""; if (d.a && em) { em.setPin(d.a); em.setView(p, Math.max(em.getZoom(), 6)); } };
+      if ($("#co")) $("#co").oninput = e => { const p = ll(e.target.value); d.a = p && Math.abs(p[0]) <= 85 && Math.abs(p[1]) <= 180 ? p.join() : ""; if (d.a && em) { em.setPin(d.a); em.setView(p, Math.max(em.getZoom(), 6), {animate: false}); } };
       if ($("#own")) $("#own").onclick = () => { if (!em) return; const v = seen(em); read(); d.view = v; editor(); };
     }
     if ($("#more")) $("#more").onclick = re(() => d.f.push({l: "Svar " + (d.f.length + 1), a: "", p: 1}));
     if ($("#less")) $("#less").onclick = re(() => d.f.pop());
     if ($("#nopic")) $("#nopic").onclick = re(() => { if (d.img !== edit.old) drop(d.img); delete d.img; if (d.on === "img") d.a = ""; });
-    $("#pick").onclick = () => $("#file").click();
-    $("#file").onchange = async e => {
+    // Bilder till ledtrådar. sweep tar bort de som inte längre används.
+    const sweep = keep => edit.cim.filter(k => !keep.includes(k)).forEach(drop);
+    if ($("#cmore")) $("#cmore").onclick = re(() => d.c.push({p: Math.max(1, d.c.at(-1).p - 2), t: ""}));
+    if ($("#cless")) $("#cless").onclick = re(() => d.c.pop());
+    $$("[data-cdel]").forEach(b => b.onclick = re(() => { delete d.c[+b.dataset.cdel].img; }));
+    let ci = 0;
+    $$("[data-cimg]").forEach(b => b.onclick = () => { ci = +b.dataset.cimg; $("#cf").value = ""; $("#cf").click(); });
+    if ($("#cf")) $("#cf").onchange = async e => {
+      const file = e.target.files[0], mine = edit, i = ci; if (!file) return;
+      $$("[data-cimg],[data-cdel],#ok,#cmore,#cless").forEach(b => b.disabled = true); $(`[data-cimg="${i}"]`).textContent = "Laddar upp …"; let msg = "";
+      try {
+        const data = await shrink(file).catch(() => { throw "Bilden gick inte att läsa. Prova en JPG eller PNG."; }), k = "bild" + rnd(24, "abcdefghijkmnpqrstuvwxyz23456789");
+        await db.put("quiz/" + k, data).catch(() => { throw "Bilden gick inte att spara. Kolla täckningen och försök igen."; });
+        if (edit !== mine || dead) return drop(k);
+        edit.cim.push(k); read(); d.c[i].img = k;
+      } catch (x) { msg = typeof x === "string" ? x : "Något gick fel med bilden."; read(); }
+      if (edit !== mine || dead) return;
+      const y = scrollY; editor(); scrollTo(0, y); if (msg) { $("#err").textContent = msg; $("#err").scrollIntoView({block: "center"}); }
+    };
+    if ($("#pick")) $("#pick").onclick = () => $("#file").click();
+    if ($("#file")) $("#file").onchange = async e => {
       const file = e.target.files[0], mine = edit; if (!file) return;
       const b = $("#pick"); b.disabled = $("#ok").disabled = true; b.textContent = "Laddar upp …"; let msg = "";
       try {
@@ -752,17 +901,18 @@ function host(key){
       const err = !d.q && !d.typ ? "Skriv en fråga eller en typ."
         : d.mode === "text" && d.f.some(x => !x.a) ? "Fyll i rätt svar i alla fält."
         : d.mode === "choice" && (!d.a || !d.w.length) ? "Fyll i rätt svar och minst ett fel svar."
+        : d.mode === "track" && !d.a ? "Fyll i rätt svar."
         : d.mode === "pin" && !ll(d.a) ? (d.on === "img" && !d.img ? "Välj en bild och sätt rätt plats på den." : "Sätt nålen på rätt plats.")
         : d.mode === "num" && num(d.a) === null ? "Skriv rätt svar med siffror." : "";
       if (err) { $("#err").textContent = err; return; }
-      const n = {id: d.id, typ: d.typ, q: d.q, s: d.s, mode: d.mode}; if (d.img) n.img = d.img;
-      if (d.mode === "text") n.f = d.f; else { n.a = d.a; n.p = d.p; } if (d.mode === "choice") n.w = d.w; if (d.mode === "num") n.how = d.how; if (d.mode === "pin") { n.on = d.on; n.name = d.name || ""; if (d.on !== "img") n.view = d.view; }
+      const n = {id: d.id, typ: d.typ, q: d.q, s: d.s, mode: d.mode}; if (d.img && d.mode !== "track") n.img = d.img;
+      if (d.mode === "text") n.f = d.f; else { n.a = d.a; n.p = d.p; } if (d.mode === "choice") n.w = d.w; if (d.mode === "track") n.c = d.c; sweep(d.mode === "track" ? d.c.map(c => c.img) : []); if (d.mode === "num") n.how = d.how; if (d.mode === "pin") { n.on = d.on; n.name = d.name || ""; if (d.on !== "img") n.view = d.view; }
       if (isNew) quiz.qs.splice(edit.at, 0, n); else { const i = quiz.qs.findIndex(q => q.id === n.id); if (i >= 0) quiz.qs[i] = n; else quiz.qs.push(n); }
       if (edit.old && edit.old !== d.img) drop(edit.old);
       later(); gone();
     };
-    $("#no").onclick = () => { if (d.img !== edit.old) drop(d.img); gone(); };
-    if ($("#del")) $("#del").onclick = () => { quiz.qs = quiz.qs.filter(q => q.id !== d.id); drop(edit.old); if (d.img !== edit.old) drop(d.img); later(); gone(); };
+    $("#no").onclick = () => { if (d.img !== edit.old) drop(d.img); sweep(edit.keep); gone(); };
+    if ($("#del")) $("#del").onclick = () => { quiz.qs = quiz.qs.filter(q => q.id !== d.id); drop(edit.old); sweep([]); if (d.img !== edit.old) drop(d.img); later(); gone(); };
   }
 
   function qs(){
@@ -784,10 +934,10 @@ function host(key){
 
   function mar(msg = ""){
     const teams = Object.entries(g?.teams || {}).filter(([, t]) => t?.name);
-    app.innerHTML = tabs() + `<div class="stack"><h2>Klubbmärken</h2><p class="soft">Varje lag får ett ledigt märke när de går med och kan byta själva fram till första frågan. PNG med genomskinlig bakgrund blir snyggast. JPG beskärs till en kvadrat.</p>
+    app.innerHTML = tabs() + `<div class="stack"><h2>Klubbmärken</h2><p class="soft">Varje lag får ett ledigt märke när de går med och kan byta själva eller ladda upp ett eget fram till första frågan. Byt här om någon laddat upp något olämpligt. PNG med genomskinlig bakgrund blir snyggast. JPG beskärs till en kvadrat.</p>
       <input type="file" id="files" accept="image/*" multiple hidden aria-label="Välj bilder"><button class="main" id="addb">Lägg till bilder</button><p id="bm" role="status">${esc(msg)}</p>
       ${quiz.badges.length ? `<p>${quiz.badges.length} märken. Tryck på ett för att ta bort det.</p><div class="pickgrid">${quiz.badges.map((b, i) => `<button data-rm="${esc(b)}" aria-label="Ta bort märke ${i + 1}">${bdg({img: b, name: "…"})}</button>`).join("")}</div>` : ""}
-      ${teams.length ? `<h3 class="gap">Lagens märken</h3>${teams.map(([id, t]) => `<div class="row panel">${bdg(t)}<span class="grow">${esc(t.name)}</span><button data-sw="${esc(id)}" ${freeBadge(g, t.img) ? "" : "disabled"}>Byt</button></div>`).join("")}` : ""}</div>`;
+      ${teams.length ? `<h3 class="gap">Lagens märken</h3>${teams.map(([id, t]) => `<div class="row panel">${bdg(t)}<span class="grow">${esc(t.name)}</span><button data-sw="${esc(id)}" ${t.img || freeBadge(g) ? "" : "disabled"}>${freeBadge(g, t.img) ? "Byt" : "Ta bort"}</button></div>`).join("")}` : ""}</div>`;
     bindTabs(); showBadges();
     const sync = async () => { await store(); await save(P("state/badges"), quiz.badges.length ? quiz.badges : null); };
     const show = m => { if (!dead && tab === "mar") mar(m); };
@@ -810,7 +960,7 @@ function host(key){
       for (const [id, t] of Object.entries(g?.teams || {})) if (t.img === k) { const n = {name: t.name}, img = freeBadge(g); if (img) n.img = img; g.teams[id] = n; await save(P("teams/" + id), n); }
       db.put("quiz/" + k, null).catch(() => {}); up1 = false; show();
     });
-    $$("[data-sw]").forEach(b => b.onclick = async () => { const t = g.teams[b.dataset.sw], img = freeBadge(g, t.img); if (img) { b.disabled = true; await save(P("teams/" + b.dataset.sw), {name: t.name, img}); } });
+    $$("[data-sw]").forEach(b => b.onclick = async () => { const t = g.teams[b.dataset.sw], img = freeBadge(g, t.img); b.disabled = true; await save(P("teams/" + b.dataset.sw), img ? {name: t.name, img} : {name: t.name}); });
   }
 
   function inv(){
@@ -833,7 +983,7 @@ function host(key){
 /* ---------- Vägval ---------- */
 let leave = null;
 function route(){
-  leave?.(); offline(false); app.className = "";
+  leave?.(); offline(false); app.className = ""; theme(0);
   const h = decodeURIComponent(location.hash.slice(1));
   leave = /^host=.{20,}/.test(h) ? host(h.slice(5)) : /^tv=[A-Z]{4}$/i.test(h) ? tv(h.slice(3).toUpperCase()) : /^[A-Z]{4}$/i.test(h) ? team(h.toUpperCase()) : (home(), null);
 }
