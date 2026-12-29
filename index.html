@@ -26,7 +26,7 @@ const DB_URL = "https://quizzzzz-94903-default-rtdb.europe-west1.firebasedatabas
 [data-s="6"]{--bg:#70360f;--deep:#4e2406;--up:#8c4b1c;--ink:#fff6ea;--soft:#efcda8;--hot:#ffb84d;--sun:#ffe99a;--line:#c08650;--bar:#a85f28;}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip;transition:background-color .5s}
-main{max-width:620px;margin:auto;padding:20px 18px 48px}
+main{overflow-x:clip;max-width:620px;margin:auto;padding:20px 18px 48px}
 h1,h2{font-family:var(--show);font-weight:400!important;line-height:1.14!important}
 h1,h2,h3{line-height:1.08;margin:0;font-weight:700;text-wrap:balance;overflow-wrap:anywhere}
 h1{font-size:clamp(30px,8.6vw,44px)}h2{font-size:25px}h3{font-size:20px}
@@ -514,15 +514,24 @@ function team(code){
     const ex = Object.entries(g.teams || {});
     top.innerHTML = `${crate}<h1>${esc(g.state.title || "Musikquiz")}</h1>
     <form class="stack gap" id="f"><label>Lagnamn<input id="nm" class="big" maxlength="30" autocomplete="off"></label>
-      <div class="ownb"><span id="pv"></span><div><button type="button" id="ob">Ladda upp eget klubbmärke</button><p class="soft small" id="om" role="status">Valfritt. Annars får ni ett av quizets märken.</p></div></div><input type="file" id="of" accept="image/*" hidden aria-label="Välj bild till klubbmärket"><button class="main" id="go">Gå med</button></form>
+      <div><b>Klubbmärke</b><p class="soft small" id="om" role="status">Välj ett eller ladda upp ett eget. Annars får ni ett slumpat.</p></div><div id="jg" class="pickgrid"></div><div><button type="button" id="ob">Ladda upp eget klubbmärke</button></div><input type="file" id="of" accept="image/*" hidden aria-label="Välj bild till klubbmärket"><button class="main" id="go">Gå med</button></form>
     ${ex.length ? `<div class="stack gap"><p class="soft">Har ni bytt mobil? Fortsätt som ert lag:</p><div class="row">${ex.map(([id, t]) => `<button class="ghost" data-id="${esc(id)}">${bdg(t)} ${esc(t.name)}</button>`).join("")}</div></div>` : ""}`;
     fill(bot, ""); showBadges(top);
-    let own = null;
+    let own = null, sel = null; // sel: valt märke, eller "own" för egen bild
+    const text = m => { $("#om").textContent = m; };
+    onState = () => { // ritas om när andra lag tar märken, utan att röra lagnamnet
+      const used = Object.values(g.teams || {}).map(t => t.img);
+      if (sel && sel !== "own" && (used.includes(sel) || !badges(g).includes(sel))) { sel = null; text("Ett annat lag hann ta det märket. Välj ett nytt."); }
+      fill($("#jg"), (own ? `<button type="button" data-j="own" aria-label="Er egen bild" aria-pressed="${sel === "own"}"><span class="bdg has"><img src="${own}" alt=""></span></button>` : "")
+        + badges(g).map((b, i) => `<button type="button" data-j="${esc(b)}" aria-label="Märke ${i + 1}" aria-pressed="${b === sel}" ${used.includes(b) ? "disabled" : ""}>${bdg({img: b, name: "…"})}</button>`).join(""));
+    };
+    $("#jg").onclick = e => { const b = e.target.closest("[data-j]"); if (!b || b.disabled) return; sel = b.dataset.j; onState(); };
+    onState();
     $("#ob").onclick = () => $("#of").click();
     $("#of").onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
-      try { own = await badge(f); const i = new Image(); i.alt = "Ert klubbmärke"; i.src = own; const b = document.createElement("span"); b.className = "bdg has"; b.append(i); $("#pv").replaceChildren(b); $("#ob").textContent = "Byt bild"; $("#om").textContent = "Det här blir ert klubbmärke."; }
-      catch { $("#om").textContent = "Bilden gick inte att läsa. Prova en JPG eller PNG."; }
+      try { own = await badge(f); sel = "own"; onState?.(); $("#ob").textContent = "Byt egen bild"; text("Er egen bild är vald."); }
+      catch { text("Bilden gick inte att läsa. Prova en JPG eller PNG."); }
     };
     const enter = id => { me = id; LS.set("mq-team-" + code, id); shown = ""; draw(); };
     $("#f").onsubmit = async e => {
@@ -530,7 +539,7 @@ function team(code){
       const same = Object.entries(g.teams || {}).some(([, t]) => t.name.toLowerCase() === name.toLowerCase());
       if (same) { offline(true, "Det lagnamnet är taget. Välj ett annat eller fortsätt som laget nedan."); return setTimeout(() => offline(false), 4000); }
       const id = newId(), b = $("#go"); b.disabled = true;
-      let img; if (own) { img = await sendOwn(own); if (!img) { b.disabled = false; return; } } else img = freeBadge(g);
+      let img; if (sel === "own") { img = await sendOwn(own); if (!img) { b.disabled = false; return; } } else img = sel || freeBadge(g);
       const t = {name}; if (img) t.img = img;
       if (await save(`game/${code}/teams/${id}`, t)) { g.teams = {...g.teams, [id]: t}; enter(id); } else b.disabled = false;
     };
@@ -630,7 +639,7 @@ function team(code){
 
   function draw(){
     if (!g?.state) { if (shown !== "none") { shown = "none"; top.innerHTML = `<h2>Hittar inget quiz med koden ${esc(code)}</h2><p class="gap"><button id="x">Tillbaka</button></p>`; $("#x").onclick = () => go(""); } fill(bot, ""); return; }
-    if (!me || !g.teams?.[me]) { if (shown !== "join") { shown = "join"; join(); } return; }
+    if (!me || !g.teams?.[me]) { if (shown !== "join") { shown = "join"; join(); } else onState?.(); return; }
     const st = g.state, meT = g.teams[me];
     theme(st.q && st.phase !== "lobby" && st.phase !== "end" ? st.q.n : 0);
     // Två lag tog samma märke samtidigt: det ena får ett nytt.
@@ -750,7 +759,7 @@ function host(key){
     follow();
     if (k !== key) stopAct = db.listen("quiz/" + k, x => take(x, ["title", "code", "json"]));
     const ph = await db.get(P("state/phase")).catch(() => "?");
-    if (!ph || ph === "lobby") await lobby(); // nytt spel, eller väntrum med gamla märken
+    if (!ph) await lobby(); else await syncBadges();
     if (!dead && qkey === k) render();
     return true;
   }
@@ -797,6 +806,9 @@ function host(key){
   }
   const later = () => { clearTimeout(timer); timer = setTimeout(store, 500); };
   const setState = o => { const x = {...o}; if (quiz.badges.length) x.badges = quiz.badges; if (quiz.qs.some(q => q.mode === "pin" && q.on === "map")) x.pin = true; return save(P("state"), x); };
+  async function syncBadges(){
+    try { const st = await db.get(P("state")); if (st?.phase && JSON.stringify(Object.values(st.badges || {})) !== JSON.stringify(quiz.badges)) await save(P("state/badges"), quiz.badges.length ? quiz.badges : null); } catch {}
+  }
   const lobby = () => setState({phase: "lobby", title: quiz.title});
   const idx = () => quiz.qs.findIndex(q => q.id === g?.state?.qk);
   function follow(){ stop?.(); g = null; stop = db.listen("game/" + quiz.code, v => { g = v; if (tab === "play" && !busy) play(); if (tab === "mar" && !up1) mar(); }); }
@@ -811,7 +823,7 @@ function host(key){
       if (d) quiz = {title: d.title, code: d.code, qs: JSON.parse(d.json || "[]").map(up), badges: JSON.parse(d.badges || "[]")}, known = {...clean(d), json: JSON.stringify(quiz.qs)};
       else { quiz = {title: "Nyårsquizet", code: newCode(), qs: STARTER.map(up), badges: []}; if (!await store() || !await lobby()) throw 0; }
       lib = d?.lib ? JSON.parse(d.lib) : defLib();
-      if (lib.active !== key && await openQuiz(lib.active)); else { lib.active = key; follow(); render(); }
+      if (lib.active !== key && await openQuiz(lib.active)); else { lib.active = key; follow(); render(); syncBadges(); }
       stopQuiz = db.listen("quiz/" + key, root);
     } catch { if (!dead) app.innerHTML = `<h2>Når inte databasen</h2><p class="gap">Kontrollera att DB_URL högst upp i index.html stämmer och att reglerna är publicerade i Firebase.</p>`; }
   })();
