@@ -58,6 +58,11 @@ label{display:grid;gap:5px;font-weight:500}
 .board .nm{overflow-wrap:anywhere}
 .ans{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:12px 0;border-bottom:1px solid #6b2c4b}
 .pts{display:flex;align-items:center;gap:4px}.pts button{padding:0;width:44px;min-height:44px;font-size:22px}.pts b{width:2em;text-align:center;font-size:22px}
+.map{height:min(56vh,480px);margin-top:18px;border-radius:14px;overflow:hidden;background:#bcd6e2;color:#29061a;isolation:isolate;display:grid;place-items:center}
+.map.leaflet-container{display:block;background:#bcd6e2;font:500 14px/1.3 "Familjen Grotesk",system-ui,sans-serif}.map.pict.leaflet-container{background:var(--deep)}.map button{color:var(--ink)}
+.leaflet-container .pin{position:relative;background:none;border:0}.pin svg{position:absolute;left:-17px;top:-44px;width:34px;height:44px;filter:drop-shadow(0 2px 2px #0006)}
+.gm{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;white-space:nowrap}.gm .bdg{font-size:18px;filter:drop-shadow(0 1px 3px #0009)}.gm b{background:#29061a;color:#fff1f4;border-radius:6px;padding:1px 6px;font-size:13px;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.dist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}.dist li{display:flex;align-items:center;gap:10px}.dist .grow{overflow-wrap:anywhere}
 .tabs{display:flex;gap:6px;margin-bottom:22px}.tabs button{flex:1 1 auto;padding:8px 4px}.tabs [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .bdg{position:relative;display:inline-grid;place-items:center;width:1.9em;height:1.9em;flex:none;border-radius:22%;background:var(--hot);color:#29061a;font-weight:700;overflow:hidden;vertical-align:middle}
 .bdg.has{background:none}.bdg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -78,6 +83,7 @@ label{display:grid;gap:5px;font-weight:500}
 .podium u{position:absolute;top:-20px;width:9px;height:15px;animation:fall 3.2s linear 4s 3 both}
 @keyframes rise{from{transform:scaleY(0)}}@keyframes drop{from{opacity:0;transform:translateY(-30px)}}@keyframes fade{from{opacity:0}}
 @keyframes fall{0%{opacity:1}to{opacity:0;transform:translate(24px,460px) rotate(3turn)}}
+.tv .map{height:60vh}.tv .gm .bdg{font-size:26px}.tv .gm b{font-size:18px}.tv .dist{font-size:.9em}
 .tv .podium{min-height:62vh}.tv .podium .bdg{font-size:58px}.tv .podium .p1 .bdg{font-size:80px}.tv .podium .many .bdg{font-size:40px}
 .tv .podium .p1 .st{height:32vh}.tv .podium .p2 .st{height:22vh}.tv .podium .p3 .st{height:15vh}
 @media(prefers-reduced-motion:reduce){.podium u{display:none}}
@@ -198,7 +204,7 @@ const nice = k => String(k).split("|")[0].trim();
    mode "text": f = [{l: etikett, a: svar, p: poäng}]   mode "choice": a, w = [fel svar]
    mode "num": a, how = "steps" | "near" | "exact"      mode "hand": a (valfritt), rättas av quizledaren */
 const KEYS = ["a", "b", "c", "d"];
-const MODES = {text: "Skriva svar", choice: "Välja bland alternativ", num: "Gissa en siffra eller ett årtal", hand: "Fritt svar, jag rättar själv"};
+const MODES = {text: "Skriva svar", choice: "Välja bland alternativ", num: "Gissa en siffra eller ett årtal", pin: "Sätta en knappnål", hand: "Fritt svar, jag rättar själv"};
 const HOW = {steps: "Rätt ger full poäng, lite fel ger lite mindre", near: "Laget som är närmast får poängen", exact: "Bara exakt rätt ger poäng"};
 function up(q){ // gör om frågor från första versionen av appen
   if (q.mode) return q;
@@ -218,6 +224,10 @@ function grade(q, v){
 }
 function gradeAll(q, ans, ids){
   const pts = {}; ids.forEach(id => pts[id] = grade(q, ans[id]));
+  if (q.mode === "pin") { // placering: 3, 2, 1, lika långt bort ger lika poäng
+    const ds = ids.map(id => far(q.on, ans[id]?.a, q.a));
+    ids.forEach((id, i) => pts[id] = ds[i] === Infinity ? 0 : Math.max(0, 3 - ds.filter(d => d < ds[i]).length));
+  }
   if (q.mode === "num" && q.how === "near") {
     const ds = ids.map(id => num(ans[id]?.a)).map(x => x === null ? Infinity : Math.abs(x - num(q.a))), best = Math.min(...ds);
     ids.forEach((id, i) => pts[id] = best < Infinity && ds[i] === best ? q.p : 0);
@@ -226,27 +236,32 @@ function gradeAll(q, ans, ids){
 }
 const rule = q => q.mode === "text" ? (q.f.length > 1 ? q.f.map(f => `${f.l}: ${f.p} p`).join(", ") : `${q.f[0].p} poäng för rätt svar`)
   : q.mode === "choice" ? `${q.p} poäng för rätt svar`
+  : q.mode === "pin" ? "Närmast får 3 poäng, sedan 2 och 1"
   : q.mode === "hand" ? `Upp till ${q.p} poäng, quizledaren rättar`
   : q.how === "near" ? `Närmast får ${q.p} poäng` : q.how === "exact" ? `${q.p} poäng för exakt rätt`
   : `Exakt rätt ${q.p} poäng` + (q.p > 1 ? `, högst 2 fel ${q.p - 1}` : "") + (q.p > 2 ? `, högst 5 fel ${q.p - 2}` : "");
-const facit = q => q.mode === "text" ? q.f.map(f => nice(f.a)).join(" – ") : String(q.a || "");
-const heading = q => q.q || {"Artist och låt": "Vilken låt är det?", "Årtal": "Vilket år kom låten?"}[q.typ] || q.typ || "Vad är rätt svar?";
+const facit = q => q.mode === "text" ? q.f.map(f => nice(f.a)).join(" – ") : q.mode === "pin" ? q.name || "Rätt plats" : String(q.a || "");
+const heading = q => q.q || {"Artist och låt": "Vilken låt är det?", "Årtal": "Vilket år kom låten?", "Knappnål på karta": "Sätt nålen så nära du kan", "Knappnål på bild": "Sätt nålen så nära du kan"}[q.typ] || q.typ || "Vad är rätt svar?";
 const said = v => { const a = KEYS.map(k => v?.[k]).filter(x => x !== undefined); return a.some(Boolean) ? a.map(x => x || "–").join(" / ") : "Inget svar"; };
+const saidQ = (on, right, v) => on ? (ll(v?.a) ? (right ? farTxt(on, far(on, v.a, right)) + " bort" : "Nålen är satt") : "Ingen nål") : said(v);
 const has = v => KEYS.some(k => v?.[k]);
 const labels = q => q.l || (q.t === "song" ? ["Artist", "Låt"] : ["Svar"]);
 
 /* ---------- Bilder: sparas för sig i databasen, frågan har bara nyckeln ---------- */
 const pics = new Map();
 const pic = k => k ? `<div class="picbox" data-pic="${esc(k)}">Hämtar bilden …</div>` : "";
+function loadPic(k){
+  if (!pics.has(k)) pics.set(k, db.get("quiz/" + k).then(d => {
+    if (!String(d).startsWith("data:image/")) throw 0;
+    const i = new Image(); i.className = "pic"; i.alt = "Bild till frågan"; i.src = d; return i; }).catch(e => { pics.delete(k); throw e; }));
+  return Promise.resolve(pics.get(k));
+}
 function showPics(root = app){
   $$("[data-pic]", root).forEach(async box => {
     const k = box.dataset.pic;
-    if (!pics.has(k)) pics.set(k, db.get("quiz/" + k).then(d => {
-      if (!String(d).startsWith("data:image/")) throw 0;
-      const i = new Image(); i.className = "pic"; i.alt = "Bild till frågan"; i.src = d; return i; }));
     const put = i => { box.style.minHeight = 0; box.replaceChildren(i); };
     const p = pics.get(k); if (p instanceof Image) return put(p);
-    try { const i = await p; pics.set(k, i); if (box.isConnected) put(i); }
+    try { const i = await loadPic(k); pics.set(k, i); if (box.isConnected) put(i); }
     catch { pics.delete(k); if (box.isConnected) { box.innerHTML = "<button>Bilden kom inte fram. Försök igen</button>"; $("button", box).onclick = () => { box.textContent = "Hämtar bilden …"; showPics(root); }; } }
   });
 }
@@ -260,6 +275,96 @@ async function shrink(file){ // mindre bild laddar snabbt på mobildata
     return c.toDataURL("image/jpeg", .8);
   } finally { URL.revokeObjectURL(u); }
 }
+
+/* ---------- Knappnål på karta eller bild ----------
+   En nål sparas som "lat,lng". På en bild är bredden 1000 och höjden räknas nedåt som minus. */
+const NPM = "https://cdn.jsdelivr.net/npm/";
+const PRE = {varld: ["Hela världen", "-56,-165,74,178"], europa: ["Europa", "35,-12,67,38"], norden: ["Norden", "54.3,3,71.3,32"], sverige: ["Sverige", "55.1,10.5,69.2,24.5"]};
+const ll = v => { const m = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(v ?? ""); return m ? [Number(m[1]), Number(m[2])] : null; };
+function far(on, a, b){ // kilometer på karta, procent av bredden på bild
+  const p = ll(a), q = ll(b); if (!p || !q) return Infinity;
+  if (on === "img") return Math.hypot(p[0] - q[0], p[1] - q[1]) / 10;
+  const k = Math.PI / 180, h = Math.sin((q[0] - p[0]) * k / 2) ** 2 + Math.cos(p[0] * k) * Math.cos(q[0] * k) * Math.sin((q[1] - p[1]) * k / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+const dec = (x, n) => x.toLocaleString("sv-SE", {maximumFractionDigits: n});
+const farTxt = (on, d) => d === Infinity ? "Ingen nål" : on === "img" ? `${dec(d, 1)} % av bildens bredd` : d < 1 ? `${Math.round(d * 1000)} m` : `${dec(d, d < 10 ? 1 : 0)} km`;
+const need = {};
+const once = (k, f) => need[k] ??= f().catch(e => { delete need[k]; throw e; });
+const tag = (el, o) => new Promise((ok, no) => { const e = Object.assign(document.createElement(el), o); e.onload = ok; e.onerror = () => { e.remove(); no(); }; document.head.append(e); });
+const leaf = () => once("leaf", () => Promise.all([tag("link", {rel: "stylesheet", href: NPM + "leaflet@1.9.4/dist/leaflet.css"}), tag("script", {src: NPM + "leaflet@1.9.4/dist/leaflet.js"})]));
+const land = () => once("land", async () => {
+  const [w] = await Promise.all([fetch(NPM + "world-atlas@2.0.2/countries-50m.json").then(x => { if (!x.ok) throw 0; return x.json(); }), tag("script", {src: NPM + "topojson-client@3.1.0/dist/topojson-client.min.js"})]);
+  // Länder som korsar datumlinjen (Ryssland, Fiji) och Antarktis måste vecklas ut, annars ritas streck tvärs över kartan.
+  const polys = [];
+  topojson.feature(w, w.objects.countries).features.forEach(({geometry: q}) => (q ? q.type === "Polygon" ? [q.coordinates] : q.coordinates : []).forEach(poly => {
+    let lo = 0, hi = 0;
+    const out = poly.map(ring => {
+      let add = 0, prev = null; const r = ring.map(([x, y]) => { if (prev !== null && Math.abs(x - prev) > 180) add += x > prev ? -360 : 360; prev = x; lo = Math.min(lo, x + add); hi = Math.max(hi, x + add); return [x + add, y]; });
+      const f = r[0], l = r[r.length - 1]; if (Math.abs(l[0] - f[0]) > 180) r.push([l[0], -88], [f[0], -88], f);
+      return r; });
+    polys.push(out);
+    const d = hi > 180.01 ? -360 : lo < -180.01 ? 360 : 0; if (d) polys.push(out.map(r => r.map(([x, y]) => [x + d, y])));
+  }));
+  return {type: "Feature", properties: {}, geometry: {type: "MultiPolygon", coordinates: polys}};
+});
+const PIN = `<svg viewBox="0 0 34 44"><path d="M17 43C15 32 3 27 3 16a14 14 0 0 1 28 0c0 11-12 16-14 27z" fill="FILL" stroke="#29061a" stroke-width="2.5"/><circle cx="17" cy="16" r="5" fill="#29061a"/></svg>`;
+let maps = [];
+/* o: {on, img, view, names, value, pick(v), right, label, guesses: [{id, name, img, a}], show} */
+async function pinMap(el, o){
+  if (!el) return;
+  el.textContent = "Hämtar kartan …";
+  try {
+    maps = maps.filter(m => m.getContainer().isConnected || m.keep || (m.remove(), false));
+    const [, base, i] = await Promise.all([leaf(), o.on === "img" ? null : land(), o.on === "img" ? loadPic(o.img) : null]);
+    if (i) await i.decode();
+    if (!el.isConnected) return;
+    el.textContent = "";
+    const m = L.map(el, {crs: i ? L.CRS.Simple : L.CRS.EPSG3857, zoomSnap: .25, zoomDelta: 1, wheelPxPerZoomLevel: 90, worldCopyJump: !i, preferCanvas: true, attributionControl: !i, maxBoundsViscosity: 1,
+      minZoom: i ? -8 : 0, maxZoom: i ? 4 : o.names ? 16 : 9});
+    maps.push(m); m.keep = o.keep;
+    let start;
+    if (i) {
+      el.classList.add("pict"); start = L.latLngBounds([-1000 * i.naturalHeight / i.naturalWidth, 0], [0, 1000]);
+      L.imageOverlay(i.src, start).addTo(m); m.fitBounds(start); m.setMinZoom(m.getZoom()); m.setMaxBounds(start.pad(.15));
+    } else {
+      const b = (o.view || "").split(",").map(Number), v = b.length === 4 && b.every(Number.isFinite) ? b : PRE.varld[1].split(",").map(Number);
+      start = L.latLngBounds([v[0], v[1]], [v[2], v[3]]); m.fitBounds(start); m.setMaxBounds([[-86, -Infinity], [86, Infinity]]);
+      m.createPane("land").style.zIndex = 150;
+      L.geoJSON(base, {pane: "land", interactive: false, renderer: L.canvas({pane: "land", padding: .4}), style: {color: "#8b7d74", weight: 1, fillColor: "#f4eee2", fillOpacity: 1}}).addTo(m);
+      m.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution("Natural Earth");
+      if (o.names) L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
+    }
+    const icon = c => L.divIcon({className: "pin", iconSize: [0, 0], html: PIN.replace("FILL", c)});
+    const inside = p => i ? L.latLng(Math.min(0, Math.max(start.getSouth(), p.lat)), Math.min(1000, Math.max(0, p.lng))) : L.latLng(Math.min(85, Math.max(-85, p.lat)), p.wrap().lng);
+    const str = p => `${+p.lat.toFixed(5)},${+p.lng.toFixed(5)}`;
+    let mk = null;
+    m.setPin = v => { const p = ll(v); if (!p) return; if (mk) mk.setLatLng(p); else {
+      mk = L.marker(p, {icon: icon("#ff3d6e"), draggable: !!o.pick, keyboard: false}).addTo(m);
+      if (o.pick) mk.on("dragend", () => { const q = inside(mk.getLatLng()); mk.setLatLng(q); if (!m.locked) o.pick(str(q)); }); } };
+    if (o.value) m.setPin(o.value);
+    if (o.pick) m.on("click", e => { if (m.locked) return; const q = inside(e.latlng); m.setPin(str(q)); mk.setLatLng(q); o.pick(str(q)); });
+    m.lock = () => { m.locked = true; mk?.dragging?.disable(); };
+    if (o.right) {
+      const c = ll(o.right), all = [c];
+      (o.guesses || []).forEach(t => { let p = ll(t.a); if (!p) return;
+        if (!i) p = [p[0], p[1] + 360 * Math.round((c[1] - p[1]) / 360)]; // kortaste vägen runt jorden
+        all.push(p);
+        L.polyline([p, c], {color: "#a3154a", weight: 2, dashArray: "4 6", interactive: false}).addTo(m);
+        const mm = L.marker(p, {interactive: false, icon: L.divIcon({className: "pin", iconSize: [0, 0], html: `<div class="gm">${bdg(t)}<b>${esc(t.name)}</b></div>`})}).addTo(m); showBadges(mm.getElement()); });
+      L.marker(c, {interactive: false, zIndexOffset: 9999, icon: icon("#ffe45c")}).addTo(m);
+      if (!i) m.fitBounds(L.latLngBounds(all), {padding: [46, 46], maxZoom: 7});
+    }
+    return m;
+  } catch (e) {
+    if (!el.isConnected) return;
+    el.innerHTML = "<button>Kartan kom inte fram. Försök igen</button>"; el.firstChild.onclick = ev => { ev.preventDefault(); pinMap(el, o).then(m => m && o.ready?.(m)); };
+  }
+}
+const mapBox = `<div class="map" id="map"></div>`;
+const guesses = (g, qk) => Object.entries(g?.teams || {}).filter(([, t]) => t?.name).map(([id, t]) => ({id, name: t.name, img: t.img, a: g.answers?.[qk]?.[id]?.a}));
+const distList = (on, right, gs) => `<ol class="dist">${gs.map(t => ({...t, d: far(on, t.a, right)})).sort((a, b) => a.d - b.d || a.name.localeCompare(b.name, "sv")).map(t => `<li>${bdg(t)}<span class="grow">${esc(t.name)}</span><b>${farTxt(on, t.d)}</b></li>`).join("")}</ol>`;
+const qpic = q => q.on === "img" ? "" : pic(q.img); // bilden visas som karta i stället
 
 /* ---------- Klubbmärken: lag utan märke får en bokstav ---------- */
 const bsrc = new Map();
@@ -364,8 +469,8 @@ function team(code){
     const q = st.q, old = g.answers?.[st.qk]?.[me] || {}, ls = labels(q), val = {};
     (q.t === "text" || q.t === "song" ? ls.map((_, i) => KEYS[i]) : ["a"]).forEach(k => val[k] = old[k] || "");
     const fld = (k, l, x = "") => `<label>${esc(l)}<input id="${k}" class="big" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(val[k])}" ${x}></label>`;
-    top.innerHTML = `<p class="soft">Fråga ${q.n} av ${q.total}${q.typ ? ". " + esc(q.typ) : ""}</p><h2>${esc(q.q)}</h2><p class="soft small">${esc(q.rule)}</p>${pic(q.img)}
-    <div class="stack gap">${q.o ? q.o.map(o => `<button class="opt" data-o="${esc(o)}" aria-pressed="${o === val.a}">${esc(o)}</button>`).join("")
+    top.innerHTML = `<p class="soft">Fråga ${q.n} av ${q.total}${q.typ ? ". " + esc(q.typ) : ""}</p><h2>${esc(q.q)}</h2><p class="soft small">${esc(q.rule)}</p>${qpic(q)}
+    <div class="stack gap">${q.t === "pin" ? `${mapBox}<p class="soft small">Tryck där ni tror att det är. Zooma med två fingrar och flytta nålen hur ni vill.</p>` : q.o ? q.o.map(o => `<button class="opt" data-o="${esc(o)}" aria-pressed="${o === val.a}">${esc(o)}</button>`).join("")
       : q.t === "hand" ? `<label>Svar<textarea id="a" maxlength="400" style="min-height:110px">${esc(val.a)}</textarea></label>`
       : q.t === "num" || q.t === "year" ? fld("a", "Svar", 'inputmode="decimal"') : ls.map((l, i) => fld(KEYS[i], l)).join("")}</div>
     <p id="s" class="gap" role="status"></p>`;
@@ -384,7 +489,12 @@ function team(code){
     $$("input,textarea", top).forEach(i => { i.oninput = () => { val[i.id] = i.value.trim(); note("Sparar …"); clearTimeout(timer); timer = setTimeout(send, 400); }; i.onchange = send;
       i.onkeydown = e => { if (e.key === "Enter" && i.tagName === "INPUT") { const n = $("#" + KEYS[KEYS.indexOf(i.id) + 1]); if (n) n.focus(); else i.blur(); } }; });
     // Quizledaren stänger: skicka det som hunnit skrivas innan svaren låses.
-    flush = () => { flush = null; if (timer) send(); $$("input,textarea,.opt", top).forEach(x => x.disabled = true); };
+    let shut = false, lock = null;
+    flush = () => { flush = null; shut = true; lock?.(); if (timer) send(); $$("input,textarea,.opt", top).forEach(x => x.disabled = true); };
+    if (q.t === "pin") {
+      const ready = m => { if (shut) m.lock(); lock = m.lock; };
+      pinMap($("#map"), {on: q.on, img: q.img, view: q.view, value: val.a, pick: v => { val.a = v; send(); }, ready}).then(m => m && ready(m));
+    }
     $$("[data-o]").forEach(b => b.onclick = () => { val.a = b.dataset.o; $$("[data-o]").forEach(x => x.setAttribute("aria-pressed", x === b)); send(); });
   }
 
@@ -413,13 +523,14 @@ function team(code){
       clearTimeout(timer); timer = flush = null;
       shown = key;
       if (st.phase === "open") question(st);
-      else if (st.phase === "closed") top.innerHTML = `<p class="soft">Fråga ${st.q.n} av ${st.q.total}</p><h2>Svaren är stängda</h2><p class="gap">Ert svar: <b>${esc(said(mine))}</b></p><p class="soft">Facit kommer strax.</p>`;
-      else if (st.phase === "reveal") top.innerHTML = `<p class="soft">Rätt svar</p><h2>${esc(st.answer)}</h2>${pic(st.q.img)}<p class="gap">Ert svar: <b>${esc(said(mine))}</b></p><p class="code" style="letter-spacing:0">${pts} poäng</p>`;
+      else if (st.phase === "closed") top.innerHTML = `<p class="soft">Fråga ${st.q.n} av ${st.q.total}</p><h2>Svaren är stängda</h2><p class="gap">Ert svar: <b>${esc(saidQ(st.q.on, "", mine))}</b></p><p class="soft">Facit kommer strax.</p>`;
+      else if (st.phase === "reveal") top.innerHTML = `<p class="soft">Rätt svar</p><h2>${esc(st.answer)}</h2>${st.right ? "" : pic(st.q.img)}<p class="gap">Ert svar: <b>${esc(saidQ(st.q.on, st.right, mine))}</b></p><p class="code" style="letter-spacing:0">${pts} poäng</p>${st.right ? mapBox + distList(st.q.on, st.right, guesses(g, st.qk)) : ""}`;
       else if (st.phase === "end") top.innerHTML = `<h2>Prispallen</h2>${podium(g)}<h1 class="late gap">${esc(winners(g))}</h1>`;
       else lobby(meT);
       showBadges(top);
-      if (st.phase === "reveal") showPics(top);
+      if (st.phase === "reveal") { showPics(top); if (st.right) pinMap($("#map"), {on: st.q.on, img: st.q.img, right: st.right, guesses: guesses(g, st.qk)}); }
     }
+    if (st.pin) { leaf().catch(() => {}); land().catch(() => {}); } // hämta kartan i förväg
     if (st.phase === "open" && st.closing) flush?.();
     bot.className = st.phase === "end" ? "gap late" : "gap";
     fill(bot, st.phase === "open" ? "" : `<h3 style="margin-bottom:12px">${st.phase === "lobby" ? "Lagen" : st.phase === "end" ? "Slutställning" : "Ställning"}</h3>${board(g, me)}`);
@@ -436,11 +547,12 @@ function tv(code){
     const st = g.state, q = st.q, n = Object.values(g.answers?.[st.qk] || {}).filter(has).length, m = Object.keys(g.teams || {}).length;
     const left = st.phase === "lobby" ? `<h2>${esc(st.title || "Musikquiz")}</h2><div class="gap">${qr(pageUrl() + "#" + code)}</div><p class="gap soft">Skanna för att gå med. Kod:</p><p class="code">${code}</p>`
       : st.phase === "end" ? `${podium(g)}<h2 class="late gap">${esc(winners(g))}</h2>`
-      : st.phase === "reveal" ? `<p class="soft">Fråga ${q.n} av ${q.total}: ${esc(q.q)}</p><h2 style="color:var(--sun)">${esc(st.answer)}</h2>${pic(q.img)}`
-      : `<p class="soft">Fråga ${q.n} av ${q.total}</p><h2>${esc(q.q)}</h2>${pic(q.img)}${q.o ? `<div class="stack gap">${q.o.map(o => `<div class="panel">${esc(o)}</div>`).join("")}</div>` : q.img ? "" : `<div class="disc ${st.phase === "open" ? "spin" : ""} gap"></div>`}`;
-    if (left !== was) { was = left; app.innerHTML = `<div class="cols"><div>${left}<p class="gap" id="cnt"></p></div><div id="bd" class="${st.phase === "end" ? "late" : ""}"></div></div>`; showPics(); showBadges(); }
+      : st.phase === "reveal" ? `<p class="soft">Fråga ${q.n} av ${q.total}: ${esc(q.q)}</p><h2 style="color:var(--sun)">${esc(st.answer)}</h2>${st.right ? mapBox : pic(q.img)}`
+      : `<p class="soft">Fråga ${q.n} av ${q.total}</p><h2>${esc(q.q)}</h2>${qpic(q)}${q.t === "pin" ? mapBox : q.o ? `<div class="stack gap">${q.o.map(o => `<div class="panel">${esc(o)}</div>`).join("")}</div>` : q.img ? "" : `<div class="disc ${st.phase === "open" ? "spin" : ""} gap"></div>`}`;
+    if (left !== was) { was = left; app.innerHTML = `<div class="cols"><div>${left}<p class="gap" id="cnt"></p></div><div id="bd" class="${st.phase === "end" ? "late" : ""}"></div></div>`; showPics(); showBadges();
+      if ($("#map")) pinMap($("#map"), {on: q.on, img: q.img, view: q.view, right: st.phase === "reveal" ? st.right : "", guesses: guesses(g, st.qk)}); }
     $("#cnt").textContent = st.phase === "open" ? `${n} av ${m} lag har svarat` : st.phase === "closed" ? "Svaren är stängda" : "";
-    fill($("#bd"), board(g));
+    fill($("#bd"), board(g) + (st.phase === "reveal" && st.right ? `<h3 class="gap">Avstånd</h3>` + distList(q.on, st.right, guesses(g, st.qk)) : ""));
   });
   return () => { app.className = ""; stop(); };
 }
@@ -477,9 +589,31 @@ function host(key){
   LS.set("mq-host", key);
   app.innerHTML = `<p>Laddar …</p>`;
   const P = p => `game/${quiz.code}/${p}`;
-  const store = () => save("quiz/" + key, {title: quiz.title, code: quiz.code, json: JSON.stringify(quiz.qs), badges: JSON.stringify(quiz.badges)});
+  /* Quizet kan vara öppet på flera enheter. Därför sparas bara det som ändrats här,
+     och ändringar från andra enheter hämtas in löpande. known = det som senast låg i databasen. */
+  let known = null, stopQuiz = null, hostMap = null;
+  const cur = () => ({title: quiz.title, code: quiz.code, json: JSON.stringify(quiz.qs), badges: JSON.stringify(quiz.badges)});
+  const clean = d => ({title: d.title || "Musikquiz", code: d.code, json: d.json || "[]", badges: d.badges || "[]"});
+  async function store(){
+    const c = cur();
+    if (!known) { if (!await save("quiz/" + key, c)) return false; known = c; return true; }
+    for (const k in c) if (c[k] !== known[k]) { if (!await save(`quiz/${key}/${k}`, c[k])) return false; known[k] = c[k]; }
+    return true;
+  }
+  function take(d){ // ta emot det som ändrats på en annan enhet, rör inte osparade ändringar här
+    if (dead || !d?.code) return;
+    const n = clean(d), c = cur(), ch = {};
+    for (const k in n) if (c[k] === known[k]) { ch[k] = n[k] !== c[k]; known[k] = n[k]; }
+    if (ch.title) quiz.title = n.title;
+    if (ch.json) quiz.qs = JSON.parse(n.json).map(up);
+    if (ch.badges) quiz.badges = JSON.parse(n.badges);
+    if (ch.code) { quiz.code = n.code; follow(); }
+    if (busy || up1 || edit || !Object.values(ch).some(Boolean)) return;
+    if (tab === "qs" && (document.activeElement?.id === "title" || $("#bulk")?.value)) return;
+    render();
+  }
   const later = () => { clearTimeout(timer); timer = setTimeout(store, 500); };
-  const setState = o => save(P("state"), quiz.badges.length ? {...o, badges: quiz.badges} : o);
+  const setState = o => { const x = {...o}; if (quiz.badges.length) x.badges = quiz.badges; if (quiz.qs.some(q => q.mode === "pin" && q.on === "map")) x.pin = true; return save(P("state"), x); };
   const lobby = () => setState({phase: "lobby", title: quiz.title});
   const idx = () => quiz.qs.findIndex(q => q.id === g?.state?.qk);
   function follow(){ stop?.(); g = null; stop = db.listen("game/" + quiz.code, v => { g = v; if (tab === "play" && !busy) play(); if (tab === "mar" && !up1) mar(); }); }
@@ -491,9 +625,10 @@ function host(key){
     try {
       const d = await db.get("quiz/" + key);
       if (dead) return;
-      if (d) quiz = {title: d.title, code: d.code, qs: JSON.parse(d.json || "[]").map(up), badges: JSON.parse(d.badges || "[]")};
+      if (d) quiz = {title: d.title, code: d.code, qs: JSON.parse(d.json || "[]").map(up), badges: JSON.parse(d.badges || "[]")}, known = {...clean(d), json: JSON.stringify(quiz.qs)};
       else { quiz = {title: "Nyårsquizet", code: newCode(), qs: STARTER.map(up), badges: []}; if (!await store() || !await lobby()) throw 0; }
       follow(); render();
+      stopQuiz = db.listen("quiz/" + key, take);
     } catch { if (!dead) app.innerHTML = `<h2>Når inte databasen</h2><p class="gap">Kontrollera att DB_URL högst upp i index.html stämmer och att reglerna är publicerade i Firebase.</p>`; }
   })();
 
@@ -502,7 +637,7 @@ function host(key){
   const render = () => ({play, qs, mar, inv})[tab]();
 
   async function act(f){ if (busy) return; busy = true; $$("button").forEach(b => b.disabled = true); try { await f(); } finally { busy = false; if (!dead && tab === "play") play(); } }
-  function pub(q, i){ const o = {t: q.mode, typ: q.typ || "", q: heading(q), rule: rule(q), n: i + 1, total: quiz.qs.length}; if (q.img) o.img = q.img; if (q.mode === "text") o.l = q.f.map(f => f.l); if (q.mode === "choice") o.o = mix(q); return o; }
+  function pub(q, i){ const o = {t: q.mode, typ: q.typ || "", q: heading(q), rule: rule(q), n: i + 1, total: quiz.qs.length}; if (q.img) o.img = q.img; if (q.mode === "text") o.l = q.f.map(f => f.l); if (q.mode === "choice") o.o = mix(q); if (q.mode === "pin") { o.on = q.on; if (q.on === "map") o.view = q.view; } return o; }
   const openQ = i => act(async () => { const q = quiz.qs[i]; await handOut(); await setState({phase: "open", title: quiz.title, qk: q.id, q: pub(q, i)}); scrollTo(0, 0); });
   const closeQ = q => act(async () => {
     $("#close").textContent = "Stänger …";
@@ -523,22 +658,27 @@ function host(key){
     else if (st.phase === "end") h += `<h2>Prispallen</h2>${podium(g)}<h1 class="late gap">${esc(winners(g))}</h1><div class="gap late">${board(g)}</div><div class="gap"><button class="ghost" data-open="${n - 1}">Öppna sista frågan igen</button></div>`;
     else {
       const ans = g.answers?.[q.id] || {}, cnt = teams.filter(([id]) => has(ans[id])).length;
-      h += `<p class="soft">Fråga ${i + 1} av ${n}. ${esc(q.typ)}</p><h2>${esc(heading(q))}</h2>${pic(q.img)}
+      h += `<p class="soft">Fråga ${i + 1} av ${n}. ${esc(q.typ)}</p><h2>${esc(heading(q))}</h2>${q.mode === "pin" && st.phase !== "open" ? `<div id="hm"></div>` : pic(q.img)}
       <div class="panel gap">${q.s ? `<p class="soft small">Spela eller visa</p><h3 style="margin-bottom:12px">${esc(q.s)}</h3>` : ""}<p class="soft small">Rätt svar</p><h3>${esc(facit(q) || "Du avgör")}</h3></div>`;
       if (st.phase === "open") h += `<p class="gap" style="font-size:22px"><b>${cnt} av ${teams.length}</b> lag har svarat</p><p class="soft">${teams.filter(([id]) => !has(ans[id])).map(([, t]) => esc(t.name)).join(", ").replace(/^(.)/, "Väntar på: $1")}</p><div class="gap"><button class="main" id="close">Stäng svaren</button></div>`;
       else {
-        h += `<div class="gap"><h3>${st.phase === "closed" ? (q.mode === "hand" ? `Ge poäng, högst ${q.p}` : "Rättat automatiskt, justera vid behov") : "Poängen är visade, går att justera"}</h3>${teams.map(([id, t]) => { const p = Number(g.points?.[q.id]?.[id]) || 0; return `<div class="ans"><div><b>${bdg(t)} ${esc(t.name)}</b><div class="${ans[id] ? "" : "soft"}">${esc(said(ans[id]))}</div></div><div class="pts"><button data-adj="${esc(id)}" data-v="${p - 1}" aria-label="Minska poäng för ${esc(t.name)}">−</button><b>${p}</b><button data-adj="${esc(id)}" data-v="${p + 1}" aria-label="Öka poäng för ${esc(t.name)}">+</button></div></div>`; }).join("")}</div><div class="gap">`;
+        h += `<div class="gap"><h3>${st.phase === "closed" ? (q.mode === "hand" ? `Ge poäng, högst ${q.p}` : "Rättat automatiskt, justera vid behov") : "Poängen är visade, går att justera"}</h3>${teams.map(([id, t]) => { const p = Number(g.points?.[q.id]?.[id]) || 0; return `<div class="ans"><div><b>${bdg(t)} ${esc(t.name)}</b><div class="${ans[id] ? "" : "soft"}">${esc(saidQ(q.mode === "pin" && q.on, q.a, ans[id]))}</div></div><div class="pts"><button data-adj="${esc(id)}" data-v="${p - 1}" aria-label="Minska poäng för ${esc(t.name)}">−</button><b>${p}</b><button data-adj="${esc(id)}" data-v="${p + 1}" aria-label="Öka poäng för ${esc(t.name)}">+</button></div></div>`; }).join("")}</div><div class="gap">`;
         h += st.phase === "closed" ? `<button class="main" id="reveal">Visa facit och poäng</button>` : i + 1 < n ? `<button class="main" data-open="${i + 1}">Nästa fråga</button>` : `<button class="main" id="end">Visa slutresultatet</button>`;
         h += `</div>${st.phase === "closed" ? `<p class="gap"><button class="link" data-open="${i}">Öppna svaren igen</button></p>` : `<p class="gap"><button class="link" id="ins">Lägg in en ny fråga härnäst</button></p><div class="gap"><h3 style="margin-bottom:12px">Ställning</h3>${board(g)}</div>`}`;
       }
     }
     app.innerHTML = h; bindTabs(); showPics(); showBadges();
+    if ($("#hm")) { // samma karta flyttas med när sidan ritas om
+      const gs = guesses(g, q.id), k = JSON.stringify([q, gs]);
+      if (hostMap?.k !== k) { if (hostMap?.m) hostMap.m.keep = false; const box = document.createElement("div"); box.className = "map"; $("#hm").append(box); const hm = hostMap = {k, box}; pinMap(box, {on: q.on, img: q.img, right: q.a, guesses: gs, keep: true}).then(m => hm.m = m); }
+      else $("#hm").append(hostMap.box);
+    }
     if ($("#ins")) $("#ins").onclick = () => { tab = "qs"; start(blank("Egen fråga"), i + 1); };
     $$("[data-open]").forEach(b => b.onclick = () => openQ(+b.dataset.open));
     $$("[data-kick]").forEach(b => b.onclick = () => act(() => save(P("teams/" + b.dataset.kick), null)));
     $$("[data-adj]").forEach(b => b.onclick = () => act(() => save(P(`points/${q.id}/${b.dataset.adj}`), +b.dataset.v)));
     if ($("#close")) $("#close").onclick = () => closeQ(q);
-    if ($("#reveal")) $("#reveal").onclick = () => act(() => setState({...st, phase: "reveal", answer: (facit(q) || "Quizledaren har rättat") + (q.s && facit(q) && q.s !== facit(q) ? ` (${q.s})` : "")}));
+    if ($("#reveal")) $("#reveal").onclick = () => act(() => setState({...st, phase: "reveal", ...(q.mode === "pin" ? {right: q.a} : {}), answer: (facit(q) || "Quizledaren har rättat") + (q.s && facit(q) && q.s !== facit(q) ? ` (${q.s})` : "")}));
     if ($("#end")) $("#end").onclick = () => act(() => setState({phase: "end", title: quiz.title}));
   }
 
@@ -546,7 +686,7 @@ function host(key){
   const T = {
     "Artist och låt": {mode: "text", f: [{l: "Artist", a: "", p: 1}, {l: "Låt", a: "", p: 1}]},
     "Årtal": {mode: "num", p: 3, how: "steps"}, "Flerval": {mode: "choice", p: 2},
-    "Bildfråga": {mode: "text"}, "Egen fråga": {mode: "text", typ: ""}
+    "Bildfråga": {mode: "text"}, "Knappnål på karta": {mode: "pin", on: "map", view: PRE.varld[1]}, "Knappnål på bild": {mode: "pin", on: "img"}, "Egen fråga": {mode: "text", typ: ""}
   };
   const blank = t => ({id: newId(), typ: t, q: "", s: "", a: "", w: [], p: 1, how: "steps", f: [{l: "Svar", a: "", p: 1}], ...structuredClone(T[t])});
   function start(q, at){ edit = {d: {p: 1, how: "steps", a: "", w: [], f: [{l: "Svar", a: "", p: 1}], ...structuredClone(q)}, at, old: q.img}; editor(); scrollTo(0, 0); }
@@ -555,7 +695,7 @@ function host(key){
     const f = (k, l, v, x = "") => `<label>${l}<input id="${k}" value="${esc(v)}" ${x}></label>`;
     const pts = l => f("p", l, d.p, 'inputmode="numeric" maxlength="3"');
     app.innerHTML = tabs() + `<div class="stack"><h2>${isNew ? "Ny fråga" : "Ändra fråga"}</h2>
-      ${f("typ", "Typ av fråga, skriv vad du vill", d.typ, 'maxlength="40" list="tl" placeholder="Till exempel Intro, Vem är på bilden"')}<datalist id="tl">${Object.keys(T).slice(0, 4).map(t => `<option value="${t}">`).join("")}</datalist>
+      ${f("typ", "Typ av fråga, skriv vad du vill", d.typ, 'maxlength="40" list="tl" placeholder="Till exempel Intro, Vem är på bilden"')}<datalist id="tl">${Object.keys(T).slice(0, -1).map(t => `<option value="${t}">`).join("")}</datalist>
       <label>Fråga till lagen<textarea id="q" maxlength="300" style="min-height:84px">${esc(d.q)}</textarea></label>
       ${f("s", "Låt att spela eller egen anteckning (valfritt)", d.s, 'maxlength="150"')}<p class="soft small">Syns bara för dig tills facit visas.</p>
       <div><b>Bild (valfritt)</b>${pic(d.img)}<input type="file" id="file" accept="image/*" aria-label="Välj bild" hidden><div class="row" style="margin-top:8px"><button id="pick">${d.img ? "Byt bild" : "Välj bild"}</button>${d.img ? `<button class="ghost" id="nopic">Ta bort bilden</button>` : ""}</div></div>
@@ -564,12 +704,17 @@ function host(key){
           + `<div class="row">${d.f.length < 4 ? `<button id="more">+ Svarsfält</button>` : ""}${d.f.length > 1 ? `<button class="ghost" id="less">Ta bort sista fältet</button>` : ""}</div><p class="soft small">Fler godkända svar skiljs med |, till exempel Prince | The Artist.</p>`
         : d.mode === "choice" ? f("a", "Rätt svar", d.a) + `<label>Fel svar, ett per rad<textarea id="w" style="min-height:110px">${esc(d.w.join("\n"))}</textarea></label>` + pts("Poäng")
         : d.mode === "num" ? f("a", "Rätt svar", d.a, 'inputmode="decimal"') + `<label>Poängregel<select id="how">${Object.entries(HOW).map(([k, l]) => `<option value="${k}" ${k === d.how ? "selected" : ""}>${l}</option>`).join("")}</select></label>` + pts("Full poäng")
+        : d.mode === "pin" ? `<label>Nålen sätts på<select id="on"><option value="map">En karta</option><option value="img" ${d.on === "img" ? "selected" : ""}>Bilden ovanför</option></select></label>`
+          + (d.on !== "img" ? `<div><b>Rätt plats</b><p class="soft small">Tryck på kartan. Ortnamnen syns bara här, inte för lagen.</p>${mapBox}</div>` + f("co", "Eller klistra in koordinater från Google Maps", ll(d.a) ? d.a : "", 'placeholder="55.7047, 13.1910"')
+              + `<label>Det här ser lagen från början<select id="view">${Object.values(PRE).map(([l, v]) => `<option value="${v}" ${v === d.view ? "selected" : ""}>${l}</option>`).join("")}${Object.values(PRE).some(x => x[1] === d.view) ? "" : `<option value="${esc(d.view)}" selected>Eget utsnitt</option>`}</select></label><div><button id="own">Använd utsnittet jag ser på kartan nu</button></div>`
+            : d.img ? `<div><b>Rätt plats</b><p class="soft small">Tryck på bilden.</p>${mapBox}</div>` : `<p>Välj en bild ovanför först, sedan sätter du rätt plats här.</p>`)
+          + f("name", "Platsens namn, visas som facit (valfritt)", d.name || "", 'maxlength="80"')
         : f("a", "Facit att visa (valfritt)", d.a) + pts("Högsta poäng")}
       <p id="err" role="alert"></p><button class="main" id="ok">Klar</button><button class="ghost" id="no">Avbryt</button>${isNew ? "" : `<button class="link" id="del">Ta bort frågan</button>`}</div>`;
     bindTabs(); showPics();
     const int = x => Math.min(100, Math.max(1, parseInt(x) || 1));
     const read = () => {
-      for (const k of ["typ", "q", "s", "a", "how"]) if ($("#" + k)) d[k] = $("#" + k).value.trim();
+      for (const k of ["typ", "q", "s", "a", "how", "name", "view", "on"]) if ($("#" + k)) d[k] = $("#" + k).value.trim();
       if ($("#p")) d.p = int($("#p").value);
       if ($("#w")) d.w = $("#w").value.split("\n").map(x => x.trim()).filter(Boolean);
       if ($("#a0")) d.f = d.f.map((_, i) => ({l: $("#l" + i).value.trim() || "Svar", a: $("#a" + i).value.trim(), p: int($("#p" + i).value)}));
@@ -577,10 +722,18 @@ function host(key){
     const re = fn => () => { read(); fn?.(); editor(); };
     const drop = k => { if (k) db.put("quiz/" + k, null).catch(() => {}); };
     const gone = () => { edit = null; qs(); };
-    $("#mode").onchange = e => { const m = e.target.value; read(); d.mode = m; editor(); $("#mode").focus(); };
+    $("#mode").onchange = e => { const m = e.target.value; read(); if (m === "pin" || d.mode === "pin") d.a = ""; d.mode = m; if (m === "pin") { d.on ??= "map"; d.view ??= PRE.varld[1]; } editor(); $("#mode").focus(); };
+    if ($("#on")) $("#on").onchange = re(() => { d.a = ""; d.view ??= PRE.varld[1]; });
+    if ($("#map")) {
+      let em = null; const c = ll(d.a), near = d.on !== "img" && (edit.seen || (c ? [c[0] - 4, c[1] - 7, c[0] + 4, c[1] + 7].join() : d.view));
+      pinMap($("#map"), {on: d.on, img: d.img, view: near, names: d.on !== "img", value: d.a, pick: v => { d.a = v; if ($("#co")) $("#co").value = v; }, ready: m => em = m}).then(m => { if (m) { em = m; if (d.on !== "img") m.on("moveend", () => edit && (edit.seen = seen(m))); } });
+      const seen = m => { const b = m.getBounds(); return [Math.max(-85, b.getSouth()), b.getWest(), Math.min(85, b.getNorth()), b.getEast()].map(x => +x.toFixed(3)).join(); };
+      if ($("#co")) $("#co").oninput = e => { const p = ll(e.target.value); d.a = p && Math.abs(p[0]) <= 85 && Math.abs(p[1]) <= 180 ? p.join() : ""; if (d.a && em) { em.setPin(d.a); em.setView(p, Math.max(em.getZoom(), 6)); } };
+      if ($("#own")) $("#own").onclick = () => { if (!em) return; const v = seen(em); read(); d.view = v; editor(); };
+    }
     if ($("#more")) $("#more").onclick = re(() => d.f.push({l: "Svar " + (d.f.length + 1), a: "", p: 1}));
     if ($("#less")) $("#less").onclick = re(() => d.f.pop());
-    if ($("#nopic")) $("#nopic").onclick = re(() => { if (d.img !== edit.old) drop(d.img); delete d.img; });
+    if ($("#nopic")) $("#nopic").onclick = re(() => { if (d.img !== edit.old) drop(d.img); delete d.img; if (d.on === "img") d.a = ""; });
     $("#pick").onclick = () => $("#file").click();
     $("#file").onchange = async e => {
       const file = e.target.files[0], mine = edit; if (!file) return;
@@ -589,7 +742,7 @@ function host(key){
         const data = await shrink(file).catch(() => { throw "Bilden gick inte att läsa. Prova en JPG eller PNG."; }), k = "bild" + rnd(24, "abcdefghijkmnpqrstuvwxyz23456789");
         await db.put("quiz/" + k, data).catch(() => { throw "Bilden gick inte att spara. Kolla täckningen och försök igen."; });
         if (edit !== mine || dead) return drop(k);
-        if (d.img !== edit.old) drop(d.img); d.img = k;
+        if (d.img !== edit.old) drop(d.img); d.img = k; if (d.on === "img") d.a = "";
       } catch (x) { msg = typeof x === "string" ? x : "Något gick fel med bilden."; }
       if (edit !== mine || dead) return;
       read(); editor(); $("#err").textContent = msg;
@@ -599,11 +752,12 @@ function host(key){
       const err = !d.q && !d.typ ? "Skriv en fråga eller en typ."
         : d.mode === "text" && d.f.some(x => !x.a) ? "Fyll i rätt svar i alla fält."
         : d.mode === "choice" && (!d.a || !d.w.length) ? "Fyll i rätt svar och minst ett fel svar."
+        : d.mode === "pin" && !ll(d.a) ? (d.on === "img" && !d.img ? "Välj en bild och sätt rätt plats på den." : "Sätt nålen på rätt plats.")
         : d.mode === "num" && num(d.a) === null ? "Skriv rätt svar med siffror." : "";
       if (err) { $("#err").textContent = err; return; }
       const n = {id: d.id, typ: d.typ, q: d.q, s: d.s, mode: d.mode}; if (d.img) n.img = d.img;
-      if (d.mode === "text") n.f = d.f; else { n.a = d.a; n.p = d.p; } if (d.mode === "choice") n.w = d.w; if (d.mode === "num") n.how = d.how;
-      if (isNew) quiz.qs.splice(edit.at, 0, n); else { const i = quiz.qs.findIndex(q => q.id === n.id); if (i >= 0) quiz.qs[i] = n; }
+      if (d.mode === "text") n.f = d.f; else { n.a = d.a; n.p = d.p; } if (d.mode === "choice") n.w = d.w; if (d.mode === "num") n.how = d.how; if (d.mode === "pin") { n.on = d.on; n.name = d.name || ""; if (d.on !== "img") n.view = d.view; }
+      if (isNew) quiz.qs.splice(edit.at, 0, n); else { const i = quiz.qs.findIndex(q => q.id === n.id); if (i >= 0) quiz.qs[i] = n; else quiz.qs.push(n); }
       if (edit.old && edit.old !== d.img) drop(edit.old);
       later(); gone();
     };
@@ -642,7 +796,7 @@ function host(key){
       const fs = [...e.target.files]; if (!fs.length || up1) return; up1 = true; $("#addb").disabled = true; let bad = 0;
       for (const [i, f] of fs.entries()) {
         const p = $("#bm"); if (p) p.textContent = `Laddar upp ${i + 1} av ${fs.length} …`;
-        try { const d = await badge(f), k = "bild" + rnd(24, "abcdefghijkmnpqrstuvwxyz23456789"); await db.put("quiz/" + k, d); quiz.badges.push(k); } catch { bad++; }
+        try { const d = await badge(f), k = "bild" + rnd(24, "abcdefghijkmnpqrstuvwxyz23456789"); await db.put("quiz/" + k, d); quiz.badges.push(k); await store(); } catch { bad++; }
       }
       await sync(); up1 = false;
       show(bad ? `${bad} av ${fs.length} bilder gick inte att lägga till. Prova JPG eller PNG.` : "");
@@ -668,9 +822,12 @@ function host(key){
     bindTabs();
     $$("[data-copy]").forEach(b => b.onclick = async () => { const t = b.textContent; try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Kopierat"; setTimeout(() => b.textContent = t, 1500); } catch { b.textContent = b.dataset.copy; } });
     let sure = false;
-    $("#new").onclick = async e => { if (!sure) { sure = true; e.target.textContent = "Säker? Tryck igen"; return; } quiz.code = newCode(); await store(); await lobby(); follow(); inv(); };
+    $("#new").onclick = async e => { if (!sure) { sure = true; e.target.textContent = "Säker? Tryck igen"; return; } e.target.disabled = true;
+      try { take(await db.get("quiz/" + key)); } catch { offline(true); return inv(); } // senaste frågorna och bilderna först
+      if (up1) return inv();
+      clearTimeout(timer); quiz.code = newCode(); if (await store() && await lobby()) follow(); if (tab === "inv") inv(); };
   }
-  return () => { dead = true; stop?.(); };
+  return () => { dead = true; stop?.(); stopQuiz?.(); };
 }
 
 /* ---------- Vägval ---------- */
