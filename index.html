@@ -96,6 +96,7 @@ label{display:grid;gap:5px;font-weight:500}
 .leaflet-container .pin{position:relative;background:none;border:0}.pin svg{position:absolute;left:-17px;top:-44px;width:34px;height:44px;filter:drop-shadow(0 2px 2px #0006)}
 .gm{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;white-space:nowrap}.gm .bdg{font-size:18px;filter:drop-shadow(0 1px 3px #0009)}.gm b{background:#29061a;color:#fff1f4;border-radius:6px;padding:1px 6px;font-size:13px;max-width:130px;overflow:hidden;text-overflow:ellipsis}
 .dist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}.dist li{display:flex;align-items:center;gap:10px}.dist .grow{overflow-wrap:anywhere}
+.qbar{display:flex;align-items:center;gap:12px;margin-bottom:12px}.qbar b{flex:1;font:400 18px/1.2 var(--show);overflow-wrap:anywhere}.qbar button{min-height:44px;padding:6px 14px}
 .tabs{display:flex;gap:6px;margin-bottom:22px}.tabs button{flex:1 1 auto;padding:8px 4px}.tabs [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .bdg{position:relative;display:inline-grid;place-items:center;width:1.9em;height:1.9em;flex:none;border-radius:22%;background:var(--hot);color:var(--on);font-weight:700;overflow:hidden;vertical-align:middle}
 .bdg.has{background:none}.bdg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -714,21 +715,83 @@ function host(key){
   let known = null, stopQuiz = null, hostMap = null;
   const cur = () => ({title: quiz.title, code: quiz.code, json: JSON.stringify(quiz.qs), badges: JSON.stringify(quiz.badges)});
   const clean = d => ({title: d.title || "Musikquiz", code: d.code, json: d.json || "[]", badges: d.badges || "[]"});
+  /* Biblioteket: länkens nyckel (key) är roten. Där ligger klubbmärkena, listan över quiz (lib) och det första
+     quizet. Övriga quiz har egna nycklar. qkey är det quiz som är öppet, och alla enheter följer lib.active. */
+  let qkey = key, lib = null, moving = false, stopAct = null;
+  const defLib = () => ({active: key, list: [{k: key, t: quiz.title, n: quiz.qs.length}]});
+  const saveLib = l => { lib = l; return save(`quiz/${key}/lib`, JSON.stringify(l)); };
   async function store(){
-    const c = cur();
+    const c = cur(), at = qkey;
     if (!known) { if (!await save("quiz/" + key, c)) return false; known = c; return true; }
-    for (const k in c) if (c[k] !== known[k]) { if (!await save(`quiz/${key}/${k}`, c[k])) return false; known[k] = c[k]; }
+    const kn = known;
+    for (const k in c) if (c[k] !== kn[k]) { if (!await save(`quiz/${k === "badges" ? key : at}/${k}`, c[k])) return false; kn[k] = c[k]; }
+    const e = lib?.list.find(x => x.k === at);
+    if (e && at === qkey && (e.t !== quiz.title || e.n !== quiz.qs.length)) { e.t = quiz.title; e.n = quiz.qs.length; await saveLib(lib); }
     return true;
   }
-  function take(d){ // ta emot det som ändrats på en annan enhet, rör inte osparade ändringar här
+  function root(d){ // ändringar i roten: märken, listan över quiz och eventuellt det öppna quizet
+    if (dead || !d?.code) return;
+    let l = null; try { l = JSON.parse(d.lib || "null"); } catch {}
+    if (l && !moving) {
+      const go = l.active !== lib.active && l.active !== qkey; lib = l;
+      if (go && !edit && !busy && !up1) { openQuiz(l.active); return; }
+      if (tab === "lib" && !$("#nq")?.value) libv();
+    }
+    take(d, qkey === key ? ["title", "code", "json", "badges"] : ["badges"]);
+  }
+  async function openQuiz(k){
+    clearTimeout(timer); if (known && !await store()) return false;
+    let d; try { d = await db.get("quiz/" + k); } catch { offline(true); return false; }
+    if (dead || !d?.code) return false;
+    stopAct?.(); stopAct = null; edit = null; qkey = k;
+    const n = clean(d);
+    quiz = {title: n.title, code: n.code, qs: JSON.parse(n.json).map(up), badges: quiz.badges};
+    known = {title: n.title, code: n.code, json: JSON.stringify(quiz.qs), badges: known.badges};
+    follow();
+    if (k !== key) stopAct = db.listen("quiz/" + k, x => take(x, ["title", "code", "json"]));
+    const ph = await db.get(P("state/phase")).catch(() => "?");
+    if (!ph || ph === "lobby") await lobby(); // nytt spel, eller väntrum med gamla märken
+    if (!dead && qkey === k) render();
+    return true;
+  }
+  async function choose(k, l = lib){ // byt quiz på alla enheter
+    if (moving) return; moving = true; $$("button").forEach(b => b.disabled = true);
+    try { if (await openQuiz(k)) { await saveLib({...l, active: k}); return true; } } finally { moving = false; if (!dead) render(); }
+  }
+  function libv(){
+    app.innerHTML = tabs() + `<div class="stack"><h2>Mina quiz</h2><p class="soft">Varje quiz har egna frågor, egen kod och egen poängställning. Klubbmärkena delas av alla.</p>
+      ${lib.list.map(x => { const on = x.k === qkey; return `<div class="panel stack"><div><h3>${esc(on ? quiz.title : x.t)}</h3><p class="soft small">${(n => n === 1 ? "1 fråga" : n + " frågor")(on ? quiz.qs.length : Number(x.n))}${on ? ". Öppet nu" : ""}</p></div>${on ? "" : `<div class="row"><button data-use="${esc(x.k)}">Välj det här</button><button class="link" data-del="${esc(x.k)}">Ta bort</button></div>`}</div>`; }).join("")}
+      <h3 class="gap">Skapa ett nytt</h3><label>Namn<input id="nq" maxlength="50" placeholder="Till exempel Tolvslaget"></label><p id="lm" role="alert"></p><button class="main" id="mk">Skapa quiz</button></div>`;
+    bindTabs();
+    $$("[data-use]").forEach(b => b.onclick = async () => { const was = tab; tab = "play"; if (!await choose(b.dataset.use)) { tab = was; render(); } });
+    $("#mk").onclick = async () => {
+      const t = $("#nq").value.trim(); if (!t) { $("#lm").textContent = "Skriv ett namn först."; return $("#nq").focus(); }
+      if (moving) return; $("#mk").disabled = true;
+      const k = "spel" + rnd(24, "abcdefghijkmnpqrstuvwxyz23456789");
+      if (!await save("quiz/" + k, {title: t, code: newCode(), json: "[]"})) { $("#mk").disabled = false; return; }
+      tab = "qs"; if (!await choose(k, {...lib, list: [...lib.list, {k, t, n: 0}]})) { tab = "lib"; render(); }
+    };
+    let sure = null;
+    $$("[data-del]").forEach(b => b.onclick = async () => {
+      if (sure !== b) { sure = b; b.textContent = "Säker? Frågorna försvinner. Tryck igen"; setTimeout(() => { if (sure === b) { sure = null; b.textContent = "Ta bort"; } }, 4000); return; }
+      const k = b.dataset.del; if (moving || k === qkey) return; moving = true; b.disabled = true;
+      try {
+        const d = await db.get("quiz/" + k), qs = JSON.parse(d?.json || "[]");
+        if (!await saveLib({...lib, list: lib.list.filter(x => x.k !== k)})) return;
+        if (k === key) await save(`quiz/${key}/json`, "[]"); else await save("quiz/" + k, null); // roten behövs för märkena
+        qs.flatMap(q => [q.img, ...(q.c || []).map(c => c.img)]).filter(Boolean).forEach(i => db.put("quiz/" + i, null).catch(() => {}));
+      } catch { offline(true); } finally { moving = false; if (!dead && tab === "lib") libv(); }
+    });
+  }
+  function take(d, only){ // ta emot det som ändrats på en annan enhet, rör inte osparade ändringar här
     if (dead || !d?.code) return;
     const n = clean(d), c = cur(), ch = {};
-    for (const k in n) if (c[k] === known[k]) { ch[k] = n[k] !== c[k]; known[k] = n[k]; }
+    for (const k of only) if (c[k] === known[k]) { ch[k] = n[k] !== c[k]; known[k] = n[k]; }
     if (ch.title) quiz.title = n.title;
     if (ch.json) quiz.qs = JSON.parse(n.json).map(up);
     if (ch.badges) quiz.badges = JSON.parse(n.badges);
     if (ch.code) { quiz.code = n.code; follow(); }
-    if (busy || up1 || edit || !Object.values(ch).some(Boolean)) return;
+    if (busy || up1 || edit || moving || (tab === "lib" && $("#nq")?.value) || !Object.values(ch).some(Boolean)) return;
     if (tab === "qs" && (document.activeElement?.id === "title" || $("#bulk")?.value)) return;
     render();
   }
@@ -747,14 +810,15 @@ function host(key){
       if (dead) return;
       if (d) quiz = {title: d.title, code: d.code, qs: JSON.parse(d.json || "[]").map(up), badges: JSON.parse(d.badges || "[]")}, known = {...clean(d), json: JSON.stringify(quiz.qs)};
       else { quiz = {title: "Nyårsquizet", code: newCode(), qs: STARTER.map(up), badges: []}; if (!await store() || !await lobby()) throw 0; }
-      follow(); render();
-      stopQuiz = db.listen("quiz/" + key, take);
+      lib = d?.lib ? JSON.parse(d.lib) : defLib();
+      if (lib.active !== key && await openQuiz(lib.active)); else { lib.active = key; follow(); render(); }
+      stopQuiz = db.listen("quiz/" + key, root);
     } catch { if (!dead) app.innerHTML = `<h2>Når inte databasen</h2><p class="gap">Kontrollera att DB_URL högst upp i index.html stämmer och att reglerna är publicerade i Firebase.</p>`; }
   })();
 
-  const tabs = () => `<div class="tabs">${[["play","Spela"],["qs","Frågor"],["mar","Märken"],["inv","Bjud in"]].map(([k, l]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
+  const tabs = () => `<div class="qbar"><b>${esc(quiz.title)}</b>${tab === "lib" ? "" : `<button data-tab="lib">Byt quiz</button>`}</div><div class="tabs">${[["play","Spela"],["qs","Frågor"],["mar","Märken"],["inv","Bjud in"]].map(([k, l]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
   const bindTabs = () => $$("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; edit = null; render(); });
-  const render = () => { theme(0); return ({play, qs, mar, inv})[tab](); };
+  const render = () => { theme(0); return ({play, qs, mar, inv, lib: libv})[tab](); };
 
   async function act(f){ if (busy) return; busy = true; $$("button").forEach(b => b.disabled = true); try { await f(); } finally { busy = false; if (!dead && tab === "play") play(); } }
   function pub(q, i, n = 1){ const o = {t: q.mode, typ: q.typ || "", q: heading(q), rule: rule(q), n: i + 1, total: quiz.qs.length}; if (q.img) o.img = q.img; if (q.mode === "text") o.l = q.f.map(f => f.l); if (q.mode === "choice") o.o = mix(q); if (q.mode === "track") { o.steps = q.c.map(c => c.p); o.c = q.c.slice(0, n); } if (q.mode === "pin") { o.on = q.on; if (q.on === "map") o.view = q.view; } return o; }
@@ -973,11 +1037,11 @@ function host(key){
     $$("[data-copy]").forEach(b => b.onclick = async () => { const t = b.textContent; try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Kopierat"; setTimeout(() => b.textContent = t, 1500); } catch { b.textContent = b.dataset.copy; } });
     let sure = false;
     $("#new").onclick = async e => { if (!sure) { sure = true; e.target.textContent = "Säker? Tryck igen"; return; } e.target.disabled = true;
-      try { take(await db.get("quiz/" + key)); } catch { offline(true); return inv(); } // senaste frågorna och bilderna först
+      try { root(await db.get("quiz/" + key)); if (qkey !== key) take(await db.get("quiz/" + qkey), ["title", "code", "json"]); } catch { offline(true); return inv(); } // senaste frågorna och bilderna först
       if (up1) return inv();
       clearTimeout(timer); quiz.code = newCode(); if (await store() && await lobby()) follow(); if (tab === "inv") inv(); };
   }
-  return () => { dead = true; stop?.(); stopQuiz?.(); };
+  return () => { dead = true; stop?.(); stopQuiz?.(); stopAct?.(); };
 }
 
 /* ---------- Vägval ---------- */
