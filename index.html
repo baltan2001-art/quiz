@@ -70,6 +70,9 @@ label{display:grid;gap:5px;font-weight:500}
 .fresh{animation:drop .5s both}
 .ownb{display:flex;align-items:center;gap:14px}.ownb .bdg{font-size:34px}
 .tv .steps li{font-size:34px;padding:14px 0}.tv .clue p{font-size:32px}.tv .clue>b{font-size:30px}.tv .clue .pic{max-height:27vh}.tv .clue{padding:12px 16px}.tv .clue+.gap{margin-top:1.6vh}.tv .locks{margin-top:6px}.locks{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.locks .bdg{font-size:30px}
+.hid{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:6px}.hid li{display:grid;grid-template-columns:4.6em 1fr;gap:8px;overflow-wrap:anywhere}
+.check{display:flex;align-items:center;gap:12px;min-height:48px}.check input{width:26px;min-height:26px;height:26px;flex:none;accent-color:var(--sun)}
+.tv .hid{font-size:min(1em,2.7vh);gap:.5vh}
 .sticker{position:absolute;z-index:2;right:22px;top:-8px;width:92px;height:92px;border-radius:50%;background:var(--sun);color:var(--on);display:grid;place-content:center;text-align:center;font:400 34px/1 var(--show);transform:rotate(9deg);box-shadow:0 3px 8px #0005;animation:stick .45s .7s cubic-bezier(.3,1.6,.6,1) both}
 .sticker small{font:700 14px/1.2 "Familjen Grotesk",system-ui,sans-serif}@keyframes stick{from{opacity:0;transform:rotate(-20deg) scale(1.35)}}
 .crate{display:flex;justify-content:center;margin:12px 0 26px;padding:10px 0 0}
@@ -129,7 +132,7 @@ label{display:grid;gap:5px;font-weight:500}
 .tv .cols{display:grid;grid-template-columns:1fr 1fr;gap:5vw;align-items:start}
 .tv h2{font-size:clamp(30px,3.5vw,54px)}.tv .tx .long{font-size:clamp(24px,2.4vw,38px)}.tv .cover{padding-right:9vw}.tv .slv>svg{height:24vh;flex-basis:24vh}.tv .big .slv>svg{height:38vh}.tv .tx{padding:22px 26px}.tv .lp{height:min(27vw,52vh);margin-top:calc(min(27vw,52vh)/-2)}.tv .shut .lp{animation-name:tucktv}@keyframes tucktv{to{transform:translateX(-10vw)}}.tv .mini .slv>svg{display:none}.tv .mini .slv{min-height:0}.tv .mini .tx{padding:16px 22px}.tv .mini h2{font-size:clamp(24px,2.5vw,40px)}.tv .mini .lp{height:min(16vw,30vh);margin-top:calc(min(16vw,30vh)/-2)}.tv .cover{margin-bottom:2.4vh}.tv .cover~.stack{gap:1.4vh}.tv .cover~.gap{margin-top:3vh}.tv .cols>div:first-child>.map,.tv .cols>div:first-child>.picbox{margin-top:0}
 .tv .crate{justify-content:flex-start;padding-left:4%}.tv .board li{font-size:clamp(20px,2.1vw,32px)}
-.tv .pic{max-height:58vh}.tv .qr{width:min(100%,340px)}.tv .code{font-size:80px}
+.tv .pic{max-height:48vh}.tv .tvo{grid-template-columns:1fr 1fr;margin-top:2vh}.tv .tvo .panel{padding:12px 16px;overflow-wrap:anywhere}.tv .picbox:has(+.tvo) .pic{max-height:27vh}.tv .qr{width:min(100%,340px)}.tv .code{font-size:80px}
 @media(max-width:760px){.tv .cols{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -226,12 +229,14 @@ function dist(a, b){
   return p[b.length];
 }
 const digits = s => s.replace(/\D/g, "");
+const TAL = "noll ett tva tre fyra fem sex sju atta nio tio elva tolv".split(" ");
+const tal = n => TAL.includes(n) ? String(TAL.indexOf(n)) : n; // "fyra" och "4" är samma svar
 function match(guess, key){
   const g = norm(guess) || String(guess ?? "").trim();
   if (!g) return false;
   return String(key).split("|").some(k => {
     const n = norm(k) || k.trim();
-    if (g === n) return true;
+    if (g === n || tal(g) === tal(n)) return true;
     if (digits(g) !== digits(n)) return false;
     return dist(g, n) <= (n.length < 4 ? 0 : n.length < 8 ? 1 : n.length < 14 ? 2 : 3);
   });
@@ -250,11 +255,19 @@ function up(q){ // gör om frågor från första versionen av appen
   if (q.type === "year") return {...o, typ: "Årtal", mode: "num", a: q.a || "", p: 3, how: "steps"};
   return {...o, typ: "Flerval", mode: "choice", a: q.a || "", w: q.w || [], p: 2};
 }
-const num = x => { const t = String(x ?? "").replace(/\s/g, "").replace(",", "."); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null; };
+const num = x => { let t = String(x ?? "").replace(/\s/g, "").toLowerCase(), k = 1;
+  const m = /^(.*\d)(miljoner|miljon|milj\.?|tusen)$/.exec(t); if (m) { t = m[1]; k = m[2] === "tusen" ? 1e3 : 1e6; }
+  if (/^\d{1,3}([.,]\d{3}){2,}$/.test(t)) t = t.replace(/[.,]/g, ""); // 3.000.000
+  t = t.replace(",", "."); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) * k : null; };
+const anyOrder = q => q.f.length > 1 && q.f.every(f => /^svar( ?\d+)?$/i.test(f.l));
 const TRACK = () => [10, 8, 6, 4, 2].map(p => ({p, t: ""}));
 function grade(q, v){
   if (!v) return 0;
   if (q.mode === "track") return match(v.a, q.a) ? q.c[v.k]?.p || 0 : 0; // k = ledtråden de låste på
+  if (q.mode === "text" && anyOrder(q)) { // Svar 1, Svar 2 ...: ordningen spelar ingen roll, men samma svar räknas en gång
+    const left = q.f.map((_, i) => v[KEYS[i]]);
+    return q.f.reduce((n, f) => { const i = left.findIndex(x => match(x, f.a)); if (i < 0) return n; left.splice(i, 1); return n + f.p; }, 0);
+  }
   if (q.mode === "text") return q.f.reduce((n, f, i) => n + (match(v[KEYS[i]], f.a) ? f.p : 0), 0);
   if (q.mode === "choice") return v.a === q.a ? q.p : 0;
   if (q.mode !== "num" || num(v.a) === null) return 0;
@@ -273,7 +286,7 @@ function gradeAll(q, ans, ids){
   }
   return pts;
 }
-const rule = q => q.mode === "text" ? (q.f.length > 1 ? q.f.map(f => `${f.l}: ${f.p} p`).join(", ") : `${q.f[0].p} poäng för rätt svar`)
+const rule = q => q.mode === "text" ? (q.f.length > 1 ? q.f.map(f => `${f.l}: ${f.p} p`).join(", ") + (anyOrder(q) ? ". Ordningen spelar ingen roll" : "") : `${q.f[0].p} poäng för rätt svar`)
   : q.mode === "choice" ? `${q.p} poäng för rätt svar`
   : q.mode === "pin" ? "Närmast får 3 poäng, sedan 2 och 1"
   : q.mode === "track" ? "Lås in svaret när ni vill. Ju tidigare, desto mer poäng, men det går inte att ändra."
@@ -404,6 +417,7 @@ async function pinMap(el, o){
 const ladder = (steps, n) => `<ol class="steps">${steps.map((p, i) => `<li class="${i === n - 1 ? "on" : i < n - 1 ? "was" : ""}">${Number(p)}</li>`).join("")}</ol>`;
 const clue = (c, cls = "") => `<div class="clue ${cls}"><b>${Number(c.p)} poäng</b>${c.t ? `<p>${esc(c.t)}</p>` : c.img ? "" : "<p>Lyssna på quizledaren.</p>"}${pic(c.img)}</div>`;
 const clues = q => Object.values(q.c || {});
+const hidList = l => l ? `<h3 style="margin-bottom:10px">Svaren vi höll hemliga</h3><ol class="hid">${Object.values(l).map(x => `<li><span class="soft">Spår ${Number(x.n)}</span><b>${esc(x.a)}</b></li>`).join("")}</ol>` : "";
 const mapBox = `<div class="map" id="map"></div>`;
 const guesses = (g, qk) => Object.entries(g?.teams || {}).filter(([, t]) => t?.name).map(([id, t]) => ({id, name: t.name, img: t.img, a: g.answers?.[qk]?.[id]?.a}));
 const distList = (on, right, gs) => `<ol class="dist">${gs.map(t => ({...t, d: far(on, t.a, right)})).sort((a, b) => a.d - b.d || a.name.localeCompare(b.name, "sv")).map(t => `<li>${bdg(t)}<span class="grow">${esc(t.name)}</span><b>${farTxt(on, t.d)}</b></li>`).join("")}</ol>`;
@@ -651,7 +665,7 @@ function team(code){
       shown = key;
       if (st.phase === "open") question(st);
       else if (st.phase === "closed") top.innerHTML = `${cover(st.q.n, "shut", track(st.q), "Svaren är stängda")}<p>Ert svar: <b>${esc(saidQ(st.q.on, "", mine, st.q.steps))}</b></p><p class="soft">Facit kommer strax.</p>`;
-      else if (st.phase === "reveal") top.innerHTML = `${cover(st.q.n, "out", "Rätt svar", st.answer, "", `<div class="sticker">${pts}<small>poäng</small></div>`)}${st.right ? "" : pic(st.q.img)}<p>Ert svar: <b>${esc(saidQ(st.q.on, st.right, mine, st.q.steps))}</b></p>${st.right ? mapBox + distList(st.q.on, st.right, guesses(g, st.qk)) : ""}`;
+      else if (st.phase === "reveal") top.innerHTML = `${cover(st.q.n, "out", st.secret ? "Hemligt svar" : "Rätt svar", st.answer, "", `<div class="sticker">${pts}<small>poäng</small></div>`)}${st.right ? "" : pic(st.q.img)}<p>Ert svar: <b>${esc(saidQ(st.q.on, st.right, mine, st.q.steps))}</b></p>${st.right ? mapBox + distList(st.q.on, st.right, guesses(g, st.qk)) : ""}${st.hid ? `<div class="gap">${hidList(st.hid)}</div>` : ""}`;
       else if (st.phase === "end") top.innerHTML = `<h2>Prispallen</h2>${podium(g)}<h1 class="late gap">${esc(winners(g))}</h1>`;
       else lobby(meT);
       showBadges(top);
@@ -661,7 +675,7 @@ function team(code){
     if (st.phase === "open") onState?.(st);
     if (st.phase === "open" && st.closing) flush?.();
     bot.className = st.phase === "end" ? "gap late" : "gap";
-    fill(bot, st.phase === "open" ? "" : `<h3 style="margin-bottom:12px">${st.phase === "lobby" ? "Lagen" : st.phase === "end" ? "Slutlistan" : "Topplistan"}</h3>${board(g, me, true)}`);
+    fill(bot, st.phase === "open" || (st.nb && (st.phase === "closed" || st.phase === "reveal")) ? "" : `<h3 style="margin-bottom:12px">${st.phase === "lobby" ? "Lagen" : st.phase === "end" ? "Slutlistan" : "Topplistan"}</h3>${board(g, me, true)}`);
   }
   return db.listen("game/" + code, v => { g = v; draw(); });
 }
@@ -676,13 +690,14 @@ function tv(code){
     theme(q && st.phase !== "lobby" && st.phase !== "end" ? q.n : 0);
     const left = st.phase === "lobby" ? `<h2>${esc(st.title || "Musikquiz")}</h2><div class="gap">${qr(pageUrl() + "#" + code)}</div><p class="gap soft">Skanna för att gå med. Kod:</p><p class="code">${code}</p>`
       : st.phase === "end" ? `${podium(g)}<h2 class="late gap">${esc(winners(g))}</h2>`
-      : st.phase === "reveal" ? `${cover(q.n, "out " + (st.right || q.img ? "mini" : "big"), "Rätt svar. " + esc(q.q), st.answer)}${st.right ? mapBox : pic(q.img)}`
-      : `${cover(q.n, (st.phase === "closed" ? "shut " : "") + (q.o || q.img || q.t === "pin" || q.t === "track" ? "mini" : "big"), track(q), q.q)}${qpic(q)}${q.t === "track" ? ladder(q.steps, clues(q).length) + clue(clues(q).at(-1), "fresh") : q.t === "pin" ? mapBox : q.o ? `<div class="stack gap">${q.o.map(o => `<div class="panel">${esc(o)}</div>`).join("")}</div>` : ""}`;
+      : st.phase === "reveal" ? `${cover(q.n, "out " + (st.right || q.img || st.hid ? "mini" : "big"), (st.secret ? "Hemligt svar. " : "Rätt svar. ") + esc(q.q), st.answer)}${st.hid ? hidList(st.hid) : ""}${st.right ? mapBox : st.hid ? "" : pic(q.img)}`
+      : `${cover(q.n, (st.phase === "closed" ? "shut " : "") + (q.o || q.img || q.t === "pin" || q.t === "track" ? "mini" : "big"), track(q), q.q)}${qpic(q)}${q.t === "track" ? ladder(q.steps, clues(q).length) + clue(clues(q).at(-1), "fresh") : q.t === "pin" ? mapBox : q.o ? `<div class="stack gap tvo">${q.o.map(o => `<div class="panel">${esc(o)}</div>`).join("")}</div>` : ""}`;
     if (left !== was) { was = left; app.innerHTML = `<div class="cols"><div>${left}<p class="gap" id="cnt"></p></div><div id="bd" class="${st.phase === "end" ? "late" : ""}"></div></div>`; showPics(); showBadges();
       if ($("#map")) pinMap($("#map"), {on: q.on, img: q.img, view: q.view, right: st.phase === "reveal" ? st.right : "", guesses: guesses(g, st.qk)}); }
     if (q?.t === "track" && st.phase === "open") fill($("#cnt"), `${n} av ${m} lag har låst in<span class="locks">${Object.entries(g.teams || {}).filter(([id, t]) => t?.name && has(g.answers?.[st.qk]?.[id])).map(([, t]) => bdg(t)).join("")}</span>`);
     else $("#cnt").textContent = st.phase === "open" ? `${n} av ${m} lag har svarat` : st.phase === "closed" ? "Svaren är stängda" : "";
-    fill($("#bd"), (st.phase === "reveal" ? `<h3 style="margin-bottom:12px">Topplistan</h3>` : "") + board(g, null, true) + (st.phase === "reveal" && st.right ? `<h3 class="gap">Avstånd</h3>` + distList(q.on, st.right, guesses(g, st.qk)) : ""));
+    if (st.nb && ["open", "closed", "reveal"].includes(st.phase)) fill($("#bd"), `<h3 style="margin-bottom:12px">Lagen</h3><ol class="board">${standings(g).sort((a, b) => a.name.localeCompare(b.name, "sv")).map(t => `<li style="grid-template-columns:auto 1fr">${bdg(t)}<span class="nm">${esc(t.name)}</span></li>`).join("")}</ol>` + (st.right ? `<h3 class="gap">Avstånd</h3>` + distList(q.on, st.right, guesses(g, st.qk)) : ""));
+    else fill($("#bd"), (st.phase === "reveal" ? `<h3 style="margin-bottom:12px">Topplistan</h3>` : "") + board(g, null, true) + (st.phase === "reveal" && st.right ? `<h3 class="gap">Avstånd</h3>` + distList(q.on, st.right, guesses(g, st.qk)) : ""));
   });
   return () => { app.className = ""; stop(); };
 }
@@ -722,8 +737,8 @@ function host(key){
   /* Quizet kan vara öppet på flera enheter. Därför sparas bara det som ändrats här,
      och ändringar från andra enheter hämtas in löpande. known = det som senast låg i databasen. */
   let known = null, stopQuiz = null, hostMap = null;
-  const cur = () => ({title: quiz.title, code: quiz.code, json: JSON.stringify(quiz.qs), badges: JSON.stringify(quiz.badges)});
-  const clean = d => ({title: d.title || "Musikquiz", code: d.code, json: d.json || "[]", badges: d.badges || "[]"});
+  const cur = () => ({title: quiz.title, code: quiz.code, json: JSON.stringify(quiz.qs), badges: JSON.stringify(quiz.badges), nb: quiz.nb ? "1" : ""});
+  const clean = d => ({title: d.title || "Musikquiz", code: d.code, json: d.json || "[]", badges: d.badges || "[]", nb: d.nb || ""});
   /* Biblioteket: länkens nyckel (key) är roten. Där ligger klubbmärkena, listan över quiz (lib) och det första
      quizet. Övriga quiz har egna nycklar. qkey är det quiz som är öppet, och alla enheter följer lib.active. */
   let qkey = key, lib = null, moving = false, stopAct = null;
@@ -746,7 +761,7 @@ function host(key){
       if (go && !edit && !busy && !up1) { openQuiz(l.active); return; }
       if (tab === "lib" && !$("#nq")?.value) libv();
     }
-    take(d, qkey === key ? ["title", "code", "json", "badges"] : ["badges"]);
+    take(d, qkey === key ? ["title", "code", "json", "badges", "nb"] : ["badges"]);
   }
   async function openQuiz(k){
     clearTimeout(timer); if (known && !await store()) return false;
@@ -754,10 +769,10 @@ function host(key){
     if (dead || !d?.code) return false;
     stopAct?.(); stopAct = null; edit = null; qkey = k;
     const n = clean(d);
-    quiz = {title: n.title, code: n.code, qs: JSON.parse(n.json).map(up), badges: quiz.badges};
-    known = {title: n.title, code: n.code, json: JSON.stringify(quiz.qs), badges: known.badges};
+    quiz = {title: n.title, code: n.code, qs: JSON.parse(n.json).map(up), badges: quiz.badges, nb: !!n.nb};
+    known = {title: n.title, code: n.code, json: JSON.stringify(quiz.qs), badges: known.badges, nb: n.nb};
     follow();
-    if (k !== key) stopAct = db.listen("quiz/" + k, x => take(x, ["title", "code", "json"]));
+    if (k !== key) stopAct = db.listen("quiz/" + k, x => take(x, ["title", "code", "json", "nb"]));
     const ph = await db.get(P("state/phase")).catch(() => "?");
     if (!ph) await lobby(); else await syncBadges();
     if (!dead && qkey === k) render();
@@ -798,6 +813,7 @@ function host(key){
     for (const k of only) if (c[k] === known[k]) { ch[k] = n[k] !== c[k]; known[k] = n[k]; }
     if (ch.title) quiz.title = n.title;
     if (ch.json) quiz.qs = JSON.parse(n.json).map(up);
+    if (ch.nb) quiz.nb = !!n.nb;
     if (ch.badges) quiz.badges = JSON.parse(n.badges);
     if (ch.code) { quiz.code = n.code; follow(); }
     if (busy || up1 || edit || moving || (tab === "lib" && $("#nq")?.value) || !Object.values(ch).some(Boolean)) return;
@@ -805,7 +821,8 @@ function host(key){
     render();
   }
   const later = () => { clearTimeout(timer); timer = setTimeout(store, 500); };
-  const setState = o => { const x = {...o}; if (quiz.badges.length) x.badges = quiz.badges; if (quiz.qs.some(q => q.mode === "pin" && q.on === "map")) x.pin = true; return save(P("state"), x); };
+  const setState = o => { const x = {...o}; delete x.nb; if (quiz.nb) x.nb = true; // nb: topplistan dold för lagen
+    if (quiz.badges.length) x.badges = quiz.badges; if (quiz.qs.some(q => q.mode === "pin" && q.on === "map")) x.pin = true; return save(P("state"), x); };
   async function syncBadges(){
     try { const st = await db.get(P("state")); if (st?.phase && JSON.stringify(Object.values(st.badges || {})) !== JSON.stringify(quiz.badges)) await save(P("state/badges"), quiz.badges.length ? quiz.badges : null); } catch {}
   }
@@ -820,7 +837,7 @@ function host(key){
     try {
       const d = await db.get("quiz/" + key);
       if (dead) return;
-      if (d) quiz = {title: d.title, code: d.code, qs: JSON.parse(d.json || "[]").map(up), badges: JSON.parse(d.badges || "[]")}, known = {...clean(d), json: JSON.stringify(quiz.qs)};
+      if (d) quiz = {title: d.title, code: d.code, qs: JSON.parse(d.json || "[]").map(up), badges: JSON.parse(d.badges || "[]"), nb: !!d.nb}, known = {...clean(d), json: JSON.stringify(quiz.qs)};
       else { quiz = {title: "Nyårsquizet", code: newCode(), qs: STARTER.map(up), badges: []}; if (!await store() || !await lobby()) throw 0; }
       lib = d?.lib ? JSON.parse(d.lib) : defLib();
       if (lib.active !== key && await openQuiz(lib.active)); else { lib.active = key; follow(); render(); syncBadges(); }
@@ -864,11 +881,13 @@ function host(key){
       else if (st.phase === "open") h += `<p class="gap" style="font-size:22px"><b>${cnt} av ${teams.length}</b> lag har svarat</p><p class="soft">${teams.filter(([id]) => !has(ans[id])).map(([, t]) => esc(t.name)).join(", ").replace(/^(.)/, "Väntar på: $1")}</p><div class="gap"><button class="main" id="close">Stäng svaren</button></div>`;
       else {
         h += `<div class="gap"><h3>${st.phase === "closed" ? (q.mode === "hand" ? `Ge poäng, högst ${q.p}` : "Rättat automatiskt, justera vid behov") : "Poängen är visade, går att justera"}</h3>${teams.map(([id, t]) => { const p = Number(g.points?.[q.id]?.[id]) || 0; return `<div class="ans"><div><b>${bdg(t)} ${esc(t.name)}</b><div class="${ans[id] ? "" : "soft"}">${esc(saidQ(q.mode === "pin" && q.on, q.a, ans[id], q.mode === "track" && q.c.map(c => c.p)))}</div></div><div class="pts"><button data-adj="${esc(id)}" data-v="${p - 1}" aria-label="Minska poäng för ${esc(t.name)}">−</button><b>${p}</b><button data-adj="${esc(id)}" data-v="${p + 1}" aria-label="Öka poäng för ${esc(t.name)}">+</button></div></div>`; }).join("")}</div><div class="gap">`;
-        h += st.phase === "closed" ? `<button class="main" id="reveal">Visa facit och poäng</button>` : i + 1 < n ? `<button class="main" data-open="${i + 1}">Nästa fråga</button>` : `<button class="main" id="end">Visa slutresultatet</button>`;
-        h += `</div>${st.phase === "closed" ? `<p class="gap"><button class="link" data-open="${i}">Öppna svaren igen</button></p>` : `<p class="gap"><button class="link" id="ins">Lägg in en ny fråga härnäst</button></p><div class="gap"><h3 style="margin-bottom:12px">Topplistan</h3>${board(g)}</div>`}`;
+        h += st.phase === "closed" ? `<button class="main" id="reveal">${q.hide ? "Visa poäng, facit hålls hemligt" : "Visa facit och poäng"}</button>${i === n - 1 && quiz.qs.some(x => x.hide) ? `<p class="soft small" style="margin-top:10px">Nu visas också alla svar som hållits hemliga.</p>` : ""}` : i + 1 < n ? `<button class="main" data-open="${i + 1}">Nästa fråga</button>` : `<button class="main" id="end">Visa slutresultatet</button>`;
+        h += `</div>${st.phase === "closed" ? `<p class="gap"><button class="link" data-open="${i}">Öppna svaren igen</button></p>` : `<p class="gap"><button class="link" id="ins">Lägg in en ny fråga härnäst</button></p><div class="gap"><h3 style="margin-bottom:12px">Topplistan${quiz.nb ? ", syns bara för dig" : ""}</h3>${board(g)}</div>`}`;
       }
     }
+    if (n && st?.phase !== "end") h += `<div class="panel stack gap"><p><b>${quiz.nb ? "Topplistan är dold för lagen" : "Topplistan visas för lagen"}</b></p><p class="soft small">${quiz.nb ? "De ser sina egna poäng på varje fråga, men inte ställningen förrän på prispallen." : "Döljer du den blir det mer spännande vid prispallen."}</p><button id="nb">${quiz.nb ? "Visa topplistan" : "Dölj topplistan till slutet"}</button></div>`;
     app.innerHTML = h; bindTabs(); showPics(); showBadges();
+    if ($("#nb")) $("#nb").onclick = () => act(async () => { quiz.nb = !quiz.nb; if (await store()) await save(P("state/nb"), quiz.nb || null); });
     if ($("#hm")) { // samma karta flyttas med när sidan ritas om
       const gs = guesses(g, q.id), k = JSON.stringify([q, gs]);
       if (hostMap?.k !== k) { if (hostMap?.m) hostMap.m.keep = false; const box = document.createElement("div"); box.className = "map"; $("#hm").append(box); const hm = hostMap = {k, box}; pinMap(box, {on: q.on, img: q.img, right: q.a, guesses: gs, keep: true}).then(m => hm.m = m); }
@@ -880,7 +899,14 @@ function host(key){
     $$("[data-adj]").forEach(b => b.onclick = () => act(() => save(P(`points/${q.id}/${b.dataset.adj}`), +b.dataset.v)));
     if ($("#nextc")) $("#nextc").onclick = () => act(async () => { if (await save(P("state/q/c"), q.c.slice(0, clues(g.state.q).length + 1))) scrollTo(0, 0); });
     if ($("#close")) $("#close").onclick = () => closeQ(q);
-    if ($("#reveal")) $("#reveal").onclick = () => act(() => setState({...st, phase: "reveal", ...(q.mode === "pin" ? {right: q.a} : {}), answer: (facit(q) || "Quizledaren har rättat") + (q.s && facit(q) && q.s !== facit(q) ? ` (${q.s})` : "")}));
+    if ($("#reveal")) $("#reveal").onclick = () => act(() => {
+      const o = {...st, phase: "reveal"};
+      if (q.hide) { o.secret = true; o.answer = "Facit kommer i slutet"; }
+      else { if (q.mode === "pin") o.right = q.a; o.answer = (facit(q) || "Quizledaren har rättat") + (q.s && q.mode !== "track" && facit(q) && q.s !== facit(q) ? ` (${q.s})` : ""); }
+      const hid = quiz.qs.map((x, k) => ({n: k + 1, a: facit(x) || "Rättades för hand", h: x.hide})).filter(x => x.h).map(({n, a}) => ({n, a}));
+      if (i === n - 1 && hid.length) o.hid = hid; // sista frågan: visa allt som hållits hemligt
+      return setState(o);
+    });
     if ($("#end")) $("#end").onclick = () => act(() => setState({phase: "end", title: quiz.title}));
   }
 
@@ -915,12 +941,14 @@ function host(key){
             : d.img ? `<div><b>Rätt plats</b><p class="soft small">Tryck på bilden.</p>${mapBox}</div>` : `<p>Välj en bild ovanför först, sedan sätter du rätt plats här.</p>`)
           + f("name", "Platsens namn, visas som facit (valfritt)", d.name || "", 'maxlength="80"')
         : f("a", "Facit att visa (valfritt)", d.a) + pts("Högsta poäng")}
+      <label class="check"><input type="checkbox" id="hide" ${d.hide ? "checked" : ""}><span>Håll facit hemligt till sista frågan</span></label>
       <p id="err" role="alert"></p><button class="main" id="ok">Klar</button><button class="ghost" id="no">Avbryt</button>${isNew ? "" : `<button class="link" id="del">Ta bort frågan</button>`}</div>`;
     bindTabs(); showPics();
     const int = x => Math.min(100, Math.max(1, parseInt(x) || 1));
     const read = () => {
       for (const k of ["typ", "q", "s", "a", "how", "name", "view", "on"]) if ($("#" + k)) d[k] = $("#" + k).value.trim();
       if ($("#cp0")) d.c = d.c.map((c, i) => ({...c, p: int($("#cp" + i).value), t: $("#ct" + i).value.trim()}));
+      d.hide = $("#hide").checked;
       if ($("#p")) d.p = int($("#p").value);
       if ($("#w")) d.w = $("#w").value.split("\n").map(x => x.trim()).filter(Boolean);
       if ($("#a0")) d.f = d.f.map((_, i) => ({l: $("#l" + i).value.trim() || "Svar", a: $("#a" + i).value.trim(), p: int($("#p" + i).value)}));
@@ -981,7 +1009,7 @@ function host(key){
         : d.mode === "pin" && !ll(d.a) ? (d.on === "img" && !d.img ? "Välj en bild och sätt rätt plats på den." : "Sätt nålen på rätt plats.")
         : d.mode === "num" && num(d.a) === null ? "Skriv rätt svar med siffror." : "";
       if (err) { $("#err").textContent = err; return; }
-      const n = {id: d.id, typ: d.typ, q: d.q, s: d.s, mode: d.mode}; if (d.img && d.mode !== "track") n.img = d.img;
+      const n = {id: d.id, typ: d.typ, q: d.q, s: d.s, mode: d.mode}; if (d.hide) n.hide = true; if (d.img && d.mode !== "track") n.img = d.img;
       if (d.mode === "text") n.f = d.f; else { n.a = d.a; n.p = d.p; } if (d.mode === "choice") n.w = d.w; if (d.mode === "track") n.c = d.c; sweep(d.mode === "track" ? d.c.map(c => c.img) : []); if (d.mode === "num") n.how = d.how; if (d.mode === "pin") { n.on = d.on; n.name = d.name || ""; if (d.on !== "img") n.view = d.view; }
       if (isNew) quiz.qs.splice(edit.at, 0, n); else { const i = quiz.qs.findIndex(q => q.id === n.id); if (i >= 0) quiz.qs[i] = n; else quiz.qs.push(n); }
       if (edit.old && edit.old !== d.img) drop(edit.old);
@@ -992,9 +1020,11 @@ function host(key){
   }
 
   function qs(){
+    const songs = quiz.qs.filter(q => q.typ === "Artist och låt"), allHid = songs.every(q => q.hide);
     const f = (k, l, v, x = "") => `<label>${l}<input id="${k}" value="${esc(v)}" ${x}></label>`;
     app.innerHTML = tabs() + `<div class="stack">${f("title", "Quizets namn", quiz.title, 'maxlength="50"')}
-      ${quiz.qs.map((q, i) => `<div class="row panel"><div class="grow"><span class="soft small">${i + 1}. ${esc(q.typ)}${q.img ? ", med bild" : ""}</span><br>${esc(q.s || q.q || facit(q))}${q.s || q.q ? `<br><span class="soft small">Svar: ${esc(facit(q) || "rättas för hand")}</span>` : ""}</div><button data-up="${i}" aria-label="Flytta upp" ${i ? "" : "disabled"}>↑</button><button data-ed="${esc(q.id)}">Ändra</button></div>`).join("")}
+      ${quiz.qs.map((q, i) => `<div class="row panel"><div class="grow"><span class="soft small">${i + 1}. ${esc(q.typ)}${q.img ? ", med bild" : ""}${q.hide ? ", hemligt facit" : ""}</span><br>${esc(q.s || q.q || facit(q))}${q.s || q.q ? `<br><span class="soft small">Svar: ${esc(facit(q) || "rättas för hand")}</span>` : ""}</div><button data-up="${i}" aria-label="Flytta upp" ${i ? "" : "disabled"}>↑</button><button data-ed="${esc(q.id)}">Ändra</button></div>`).join("")}
+      ${songs.length ? `<button class="ghost" id="hs">${allHid ? "Visa facit igen för alla låtfrågor" : `Håll facit hemligt för alla låtfrågor (${songs.length})`}</button><p class="soft small">Bra om låtarna har en röd tråd. Svaren visas samlat när facit till quizets sista fråga visas. Enstaka frågor ställer du in under Ändra.</p>` : ""}
       <h3 class="gap">Lägg till en fråga</h3><div class="row">${Object.keys(T).map(t => `<button data-new="${t}">+ ${t}</button>`).join("")}</div>
       <h3 class="gap">Klistra in många på en gång</h3><p class="soft small">En fråga per rad:<br>låt; artist; låttitel<br>år; låt att spela; 1986<br>val; låt att spela; fråga; rätt svar; fel; fel; fel<br>egen; typ; fråga; rätt svar; poäng</p>
       <textarea id="bulk" aria-label="Frågor, en per rad"></textarea><p id="msg" role="status"></p><div class="row"><button id="add">Lägg till sist</button><button id="rep" class="ghost">Ersätt alla frågor</button></div></div>`;
@@ -1003,6 +1033,7 @@ function host(key){
     $("#title").onchange = () => save(P("state/title"), quiz.title);
     $$("[data-up]").forEach(b => b.onclick = () => { const i = +b.dataset.up; [quiz.qs[i-1], quiz.qs[i]] = [quiz.qs[i], quiz.qs[i-1]]; later(); qs(); });
     $$("[data-ed]").forEach(b => b.onclick = () => start(quiz.qs.find(q => q.id === b.dataset.ed)));
+    if ($("#hs")) $("#hs").onclick = () => { songs.forEach(q => { if (allHid) delete q.hide; else q.hide = true; }); later(); const y = scrollY; qs(); scrollTo(0, y); };
     $$("[data-new]").forEach(b => b.onclick = () => start(blank(b.dataset.new), quiz.qs.length));
     const bulk = rep => { const {ok, bad} = parseLines($("#bulk").value); if (ok.length) { quiz.qs = rep ? ok : [...quiz.qs, ...ok]; later(); } qs(); $("#bulk").value = bad.join("\n"); $("#msg").textContent = `${ok.length} frågor tillagda.` + (bad.length ? ` ${bad.length} rader gick inte att tolka och ligger kvar i rutan.` : ""); };
     $("#add").onclick = () => bulk(false); $("#rep").onclick = () => bulk(true);
@@ -1049,7 +1080,7 @@ function host(key){
     $$("[data-copy]").forEach(b => b.onclick = async () => { const t = b.textContent; try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Kopierat"; setTimeout(() => b.textContent = t, 1500); } catch { b.textContent = b.dataset.copy; } });
     let sure = false;
     $("#new").onclick = async e => { if (!sure) { sure = true; e.target.textContent = "Säker? Tryck igen"; return; } e.target.disabled = true;
-      try { root(await db.get("quiz/" + key)); if (qkey !== key) take(await db.get("quiz/" + qkey), ["title", "code", "json"]); } catch { offline(true); return inv(); } // senaste frågorna och bilderna först
+      try { root(await db.get("quiz/" + key)); if (qkey !== key) take(await db.get("quiz/" + qkey), ["title", "code", "json", "nb"]); } catch { offline(true); return inv(); } // senaste frågorna och bilderna först
       if (up1) return inv();
       clearTimeout(timer); quiz.code = newCode(); if (await store() && await lobby()) follow(); if (tab === "inv") inv(); };
   }
